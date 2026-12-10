@@ -31,5 +31,9 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yotfil/relevo-ai-fw.git"
   }
 }

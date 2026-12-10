@@ -42,7 +42,7 @@ Code and tests live in the project, wherever its architecture says. They do not 
 
 4. **Load only what this step needs.** Pickup tells you which role file and which stage file apply. Read those and the files they name, and nothing more. A lean context is cheaper and makes fewer mistakes.
 
-5. **Speak in tiers, never in model names.** A step expects the strong tier or the mid tier. You cannot verify which model you are, so state the tier the step expects and let the user confirm.
+5. **Rules speak in tiers; the user's models are in `.relevo/local.md`.** A step expects the strong tier or the mid tier. Never write a model name in a framework file or in a result document: name the tier. When you talk to the user, name the tier and the model that file gives for it. If your context states which model you are, check it against the expected one and say at once when they differ. If it does not, say that you cannot tell and let the user confirm. Never guess which model you are.
 
 6. **Locked tests are not yours to change.** Once the user approves a spec's acceptance tests they are locked. Do not modify, skip, weaken or delete a locked test, its test data, or the configuration it runs with. If a locked test looks wrong, stop and escalate: the planner proposes the change and the user approves it.
 

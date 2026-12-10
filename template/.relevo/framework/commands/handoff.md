@@ -32,6 +32,8 @@ When the step is finished, the next step is:
 
 The tier of each role is in `.relevo/project/models.md`. If that file is missing, the planner and the reviewer use the strong tier and the implementer uses the mid tier.
 
+Which concrete model that tier is for this user is in `.relevo/local.md`. The signal names it, so the user knows exactly what to open. If that file is missing, the signal gives the tier alone.
+
 When you are blocked, say which kind of block it is. A **query** is a single doubt: once it is answered, implementing continues. A **rethink** means the spec itself is wrong and has to go back to definition.
 
 ## 2. Leave the work takeable
@@ -73,9 +75,9 @@ Print this block, with the labels in the user's language:
 ── RELEVO ──────────────────────────────
 Reason:  <why this context stops>
 From:    <your role>
-To:      <receiving role> · <strong | mid> tier
+To:      <receiving role> · <strong | mid> tier · <this user's model for that tier>
 Next:    <the first concrete thing the next context does>
-Start:   open a new context on that tier and run /rv-pickup <target, if one is needed>
+Start:   open a new context on that model and run /rv-pickup <target, if one is needed>
 ────────────────────────────────────────
 ```
 

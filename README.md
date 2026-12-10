@@ -105,7 +105,7 @@ To update Relevo in a project, replace `.relevo/framework/` and `AGENTS.md`. Not
 
 Relevo speaks in tiers, not model names: **strong** for planning and review, **mid** for implementing. Which model each tier is depends on your tools and subscription, and is stored on your machine in `.relevo/local.md`. When a better model ships, you change one line and no rule.
 
-No agent can verify which model it is running on. `/rv-pickup` tells you the tier each step expects; checking it is up to you.
+`/rv-pickup` asks for your two models when the project starts. From then on every pickup checks the model before reading anything else: if your harness tells the agent which model it is and it is not the one the step expects, it says so in its first line, before spending your tokens. If the harness does not say, the agent tells you it cannot check and you confirm. It is a warning, not a lock.
 
 ## Trying it
 

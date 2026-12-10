@@ -8,13 +8,14 @@ The user may pass a target: a stage (`/rv-pickup grill`) or a spec (`/rv-pickup 
 
 Read `.relevo/state.md`.
 
-**If it does not exist, the project is new.** Do this instead of steps 2 to 4:
+**If it does not exist, the project is new.** Do this instead of step 2:
 
+- Ask which concrete model the user runs for each tier: the strong one, which plans, defines and reviews, and the mid one, which implements. This question is not optional and is not an offer: do not go on until both are answered. Someone with a single model gives the same one twice. Save the answer in `.relevo/local.md` (the format is in step 4).
 - Ask which level the project runs at (`light`, `standard` or `strict`; the table is in `AGENTS.md`). Recommend one and say why in a sentence.
 - Ask which language the result documents should be written in. Recommend the language the user is writing to you in.
 - Create `.relevo/state.md` from `.relevo/framework/templates/state.md` with those two answers.
 - Create `.relevo/project/models.md` and `.relevo/project/backlog.md` from their templates, unchanged.
-- The step to start is Explore. Go to step 5.
+- The step to start is Explore. Go on to step 3, and skip step 6: there is nothing to check yet.
 
 This is the only time pickup writes `state.md`. Afterwards only handoff does.
 
@@ -28,7 +29,7 @@ Once the project phase is done, the work is in the specs. For each spec that `st
 - If exactly one thing can be done, that is the step.
 - If several can be done (for example, review spec 3 or define spec 4), list them in one line each and ask the user to choose.
 
-## 3. Find the role, the tier and the files
+## 3. Find the role and the tier
 
 | Step | Stage file | Role |
 |---|---|---|
@@ -42,9 +43,31 @@ Once the project phase is done, the work is in the specs. For each spec that `st
 | Review | `stages/review.md` | reviewer |
 | Close | `stages/close.md` | whoever finishes the last step of the spec |
 
-All paths are under `.relevo/framework/`. The role file is `roles/<role>.md`.
+All paths are under `.relevo/framework/`. The role file is `roles/<role>.md`. Do not read them yet.
 
 The tier of each role is in `.relevo/project/models.md`. If that file is missing, the planner and the reviewer use the strong tier and the implementer uses the mid tier.
+
+## 4. Check the model
+
+Do this before reading anything else. A context on the wrong model costs the user on every file it reads: the strong model implementing spends more than the work needs, and the mid model planning or reviewing gives a worse result.
+
+Read `.relevo/local.md`. It maps each tier to the concrete model this user runs:
+
+```
+strong: <model>
+mid: <model>
+```
+
+If it does not exist (someone new to the project, or a new machine), ask now which model they use for each tier and save it before going on. This is not optional. The file is personal to this machine and must stay out of version control.
+
+Then compare the model this step expects with the model you are:
+
+- **Your context states which model you are** (many harnesses say it at the start). If it is the expected one, say so in one line and go on. If it is not, stop here: in the first line of your reply say which model you are, which one this step expects and why (the role and its tier). Ask the user to switch to that model and run `/rv-pickup` again, or to tell you to go on as you are. Read no other file until they answer.
+- **Nothing in your context states which model you are.** Do not guess: a model that works out its own name by itself is often wrong. Say that you cannot tell, name the model this step expects, and ask the user to confirm they are on it.
+
+If the user wants to go on with a different model, go on. It is their call: this check is a warning, not a lock.
+
+## 5. Read the files
 
 Read the role file and the stage file. Then read what the stage file lists under "Read first", and nothing beyond it. The limit matters: some steps depend on not having seen certain things (the reviewer must not inherit the implementer's assumptions), and every extra file makes this context more expensive.
 
@@ -52,7 +75,7 @@ If a stage file or role file is missing, tell the user which one. Do not improvi
 
 At the light level, Explore and Grill run in the same context: when Explore ends you move on to Grill without a handoff.
 
-## 4. Check reality
+## 6. Check reality
 
 What is written can be out of date. Before trusting it, compare it with what is actually there.
 
@@ -61,20 +84,12 @@ What is written can be out of date. Before trusting it, compare it with what is 
 
 If something does not match, say exactly what, and ask the user how to proceed. Do not go on as if the written version were true, and do not fix the record yourself.
 
-## 5. State the tier
-
-Say which tier this step expects. You cannot verify which model you are, so ask the user to confirm they are on it.
-
-If `.relevo/local.md` exists, it maps each tier to the concrete model this user runs; name that model. If it does not exist, ask once which model they use for each tier and offer to save the answer there. That file is personal to this machine and must stay out of version control.
-
-If the user is on a different tier and wants to go on anyway, go on. It is their call.
-
-## 6. Summarize and wait
+## 7. Summarize and wait
 
 Tell the user, in three lines:
 
 1. Where the project stands.
 2. What this context is about to do, and as which role.
-3. The tier it expects.
+3. The tier it expects and the model that is for this user, and whether you could check that you are that model.
 
 Then ask whether to start, and wait. Start the stage only after the user says yes, by following the stage file.
