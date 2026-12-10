@@ -41,16 +41,18 @@ Grill, Design and Architecture run on rounds. The mechanics are the same in the 
 **The format of a round.** Number each question and give your recommended answer. Word each question so that "yes" accepts the recommendation.
 
 ```
-❓ **Q1** - **<question title>**: <question body; it may run to several paragraphs and may offer choices>
+**Q1** - **<question title>**: <question body; it may run to several paragraphs and may offer choices>
 
-➡️ <your recommended answer>
+**Proposal:** <your recommended answer>
 
 ---
 
-❓ **Q2** - **<question title>**: <question body>
+**Q2** - **<question title>**: <question body>
 
-➡️ <your recommended answer>
+**Proposal:** <your recommended answer>
 ```
+
+Use no icons or emoji in a round. Write the word "Proposal" in the user's language.
 
 The letter is `Q` in Grill, `D` in Design and `A` in Architecture. Numbering continues across rounds within a stage: if the first round ends at Q4, the second starts at Q5. That gives every answer a unique id the documents can cite.
 

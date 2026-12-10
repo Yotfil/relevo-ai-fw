@@ -134,15 +134,15 @@ Each stage runs in its own clean context.
 **Question rounds.** In Grill, Design and Architecture the AI asks every question it can ask at once, each with its recommended answer, worded so that "yes" accepts it:
 
 ```
-❓ Q1 - Who is the first user: the reader, or the person who writes the stories?
+Q1 - Who is the first user: the reader, or the person who writes the stories?
 
-➡️ The reader. The draft describes only reading sessions, so writing tools can wait.
+Proposal: The reader. The draft describes only reading sessions, so writing tools can wait.
 
 ---
 
-❓ Q2 - Does a decision ever lead to a dead end?
+Q2 - Does a decision ever lead to a dead end?
 
-➡️ No. Every path reaches an ending, so no session is wasted.
+Proposal: No. Every path reaches an ending, so no session is wasted.
 ```
 
 Your answers unlock the next round. The stage ends when no question is left open, and you confirm.
