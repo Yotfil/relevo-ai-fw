@@ -1,0 +1,6 @@
+description = "Relevo. Pick up the work in a clean context."
+prompt = """
+Read `.relevo/framework/commands/pickup.md` and follow it exactly.
+
+Target passed by the user (empty means "work out what comes next"): {{args}}
+"""

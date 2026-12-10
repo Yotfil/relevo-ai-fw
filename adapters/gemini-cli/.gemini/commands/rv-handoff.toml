@@ -1,0 +1,6 @@
+description = "Relevo. Hand off the work before leaving this context."
+prompt = """
+Read `.relevo/framework/commands/handoff.md` and follow it exactly.
+
+Note from the user about this handoff (may be empty): {{args}}
+"""

@@ -1,0 +1,3 @@
+# Only the user starts this skill. Codex must not start it on its own.
+policy:
+  allow_implicit_invocation: false

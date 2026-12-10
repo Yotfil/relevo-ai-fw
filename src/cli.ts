@@ -1,0 +1,416 @@
+#!/usr/bin/env node
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
+import { emitKeypressEvents } from "node:readline";
+import { createInterface } from "node:readline/promises";
+import { fileURLToPath } from "node:url";
+import { parseArgs, styleText } from "node:util";
+
+/** Root of the installed package: this file is <root>/dist/cli.js. */
+const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+const templateDir = join(packageRoot, "template");
+const adaptersDir = join(packageRoot, "adapters");
+
+const NO_ADAPTER = "none";
+
+interface AdapterInfo {
+  /** How the adapter is shown to the user. */
+  label: string;
+  /** What the user types in that harness to run the pickup command. */
+  pickup: string;
+  /**
+   * Set when the harness does not read AGENTS.md by itself: the file it does read,
+   * and the line that makes that file import AGENTS.md.
+   */
+  instructions?: { file: string; importLine: string };
+}
+
+/** What the CLI knows about each folder in adapters/. A folder not listed here still installs. */
+const ADAPTERS: Record<string, AdapterInfo> = {
+  "claude-code": {
+    label: "Claude Code",
+    pickup: "/rv-pickup",
+    instructions: { file: "CLAUDE.md", importLine: "@AGENTS.md" },
+  },
+  codex: { label: "Codex CLI", pickup: "$rv-pickup" },
+  cursor: { label: "Cursor", pickup: "/rv-pickup" },
+  "gemini-cli": {
+    label: "Gemini CLI",
+    pickup: "/rv-pickup",
+    instructions: { file: "GEMINI.md", importLine: "@./AGENTS.md" },
+  },
+  kiro: { label: "Kiro", pickup: "/rv-pickup (or #rv-pickup)" },
+};
+const labelOf = (adapter: string): string => ADAPTERS[adapter]?.label ?? adapter;
+
+const HELP = `Relevo: build an application with AI, in stages, handing the work from one context to the next.
+
+Usage:
+  relevo init [options]   Add Relevo to the current folder
+
+Options for init:
+  --adapter <names>  Harness adapters to add, separated by commas: ${listAdapters().join(", ")}, or ${NO_ADAPTER}.
+                     Asked with a menu if omitted.
+  -y, --yes          Do not ask anything. Adds no adapter unless --adapter is given.
+
+Other:
+  -h, --help         Show this help
+  -v, --version      Show the version
+
+init never overwrites a file that already exists.`;
+
+/** The user left with Ctrl+C. */
+class Cancelled extends Error {}
+
+/**
+ * Files npm leaves out of every package (.gitignore), saved at build time as
+ * { "template/.relevo/.gitignore": "<contents>" }. See scripts/bundle-ignored.mjs.
+ */
+function loadIgnoredFiles(): Record<string, string> {
+  const file = join(packageRoot, "dist", "ignored-files.json");
+  if (!existsSync(file)) return {};
+  return JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
+}
+const ignoredFiles = loadIgnoredFiles();
+
+/** The bundled files that belong under `sourceDir`, as paths relative to it. */
+function bundledUnder(sourceDir: string): Map<string, string> {
+  const prefix = `${relative(packageRoot, sourceDir).split(sep).join("/")}/`;
+  const found = new Map<string, string>();
+  for (const [path, contents] of Object.entries(ignoredFiles)) {
+    if (path.startsWith(prefix)) found.set(join(...path.slice(prefix.length).split("/")), contents);
+  }
+  return found;
+}
+
+interface CopyResult {
+  created: string[];
+  skipped: string[];
+}
+
+function listAdapters(): string[] {
+  if (!existsSync(adaptersDir)) return [];
+  return readdirSync(adaptersDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** Every file under `dir`, as paths relative to it. */
+function listFiles(dir: string, prefix = ""): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === ".DS_Store") continue;
+    const relativePath = prefix ? join(prefix, entry.name) : entry.name;
+    if (entry.isDirectory()) {
+      files.push(...listFiles(join(dir, entry.name), relativePath));
+    } else {
+      files.push(relativePath);
+    }
+  }
+  return files.sort();
+}
+
+/** Every file an install of `sourceDir` creates: the ones on disk plus the bundled ones. */
+function installableFiles(sourceDir: string): string[] {
+  return [...new Set([...listFiles(sourceDir), ...bundledUnder(sourceDir).keys()])].sort();
+}
+
+/** Copies `sourceDir` into `targetDir`. A file that already exists is left as it is. */
+function copyMissing(sourceDir: string, targetDir: string, result: CopyResult): void {
+  const bundled = bundledUnder(sourceDir);
+  for (const file of installableFiles(sourceDir)) {
+    const target = join(targetDir, file);
+    if (existsSync(target)) {
+      if (!result.skipped.includes(file)) result.skipped.push(file);
+      continue;
+    }
+    mkdirSync(dirname(target), { recursive: true });
+    const source = join(sourceDir, file);
+    if (existsSync(source)) copyFileSync(source, target);
+    else writeFileSync(target, bundled.get(file) ?? "");
+    result.created.push(file);
+  }
+}
+
+/** True when the file already imports AGENTS.md, written as "@AGENTS.md" or "@./AGENTS.md". */
+function importsAgents(file: string): boolean {
+  return readFileSync(file, "utf8")
+    .split(/\r?\n/)
+    .some((line) => /^@(\.\/)?AGENTS\.md$/.test(line.trim()));
+}
+
+function appendImport(file: string, importLine: string): void {
+  const current = readFileSync(file, "utf8");
+  const separator = current.endsWith("\n") ? "\n" : "\n\n";
+  appendFileSync(file, `${separator}${importLine}\n`);
+}
+
+interface Choice {
+  value: string;
+  label: string;
+}
+
+/**
+ * A menu the user moves through with the arrow keys, checking any number of options.
+ * Resolves with the checked values, in the order of `choices`.
+ */
+function multiSelect(question: string, choices: Choice[], checkedAtStart: string[]): Promise<string[]> {
+  return new Promise((resolve, reject) => {
+    const { stdin, stdout } = process;
+    const checked = new Set(checkedAtStart);
+    let cursor = 0;
+    let drawnLines = 0;
+
+    const erase = (): void => {
+      if (drawnLines > 0) stdout.write(`\x1b[${drawnLines}A\x1b[0J`);
+    };
+    const draw = (): void => {
+      erase();
+      const lines = [
+        styleText("bold", question),
+        styleText("dim", "  ↑/↓ move · space select · a all · enter confirm"),
+        ...choices.map((choice, index) => {
+          const box = checked.has(choice.value) ? styleText("green", "◉") : "◯";
+          const row = `${box} ${choice.label}`;
+          return index === cursor ? `${styleText("cyan", "❯")} ${row}` : `  ${row}`;
+        }),
+      ];
+      stdout.write(`${lines.join("\n")}\n`);
+      drawnLines = lines.length;
+    };
+    const stop = (): void => {
+      stdin.off("keypress", onKey);
+      stdin.setRawMode(false);
+      stdin.pause();
+      stdout.write("\x1b[?25h"); // show the cursor again
+    };
+    const onKey = (_text: string | undefined, key: { name?: string; ctrl?: boolean }): void => {
+      if (key.ctrl && key.name === "c") {
+        stop();
+        reject(new Cancelled());
+        return;
+      }
+      const current = choices[cursor];
+      switch (key.name) {
+        case "up":
+        case "k":
+          cursor = (cursor - 1 + choices.length) % choices.length;
+          break;
+        case "down":
+        case "j":
+          cursor = (cursor + 1) % choices.length;
+          break;
+        case "space":
+          if (current && !checked.delete(current.value)) checked.add(current.value);
+          break;
+        case "a":
+          if (checked.size === choices.length) checked.clear();
+          else for (const choice of choices) checked.add(choice.value);
+          break;
+        case "return":
+        case "enter": {
+          stop();
+          const chosen = choices.filter((choice) => checked.has(choice.value));
+          erase();
+          const summary = chosen.length > 0 ? chosen.map((choice) => choice.label).join(", ") : NO_ADAPTER;
+          stdout.write(`${styleText("bold", question)} ${styleText("cyan", summary)}\n`);
+          resolve(chosen.map((choice) => choice.value));
+          return;
+        }
+        default:
+          return;
+      }
+      draw();
+    };
+
+    emitKeypressEvents(stdin);
+    stdin.setRawMode(true);
+    stdin.resume();
+    stdout.write("\x1b[?25l"); // hide the cursor while the menu is open
+    stdin.on("keypress", onKey);
+    draw();
+  });
+}
+
+async function askYesNo(question: string): Promise<boolean> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  rl.on("SIGINT", () => rl.close());
+  try {
+    for (;;) {
+      const answer = (await rl.question(`${question} [Y/n]: `)).trim().toLowerCase();
+      if (answer === "" || answer === "y" || answer === "yes") return true;
+      if (answer === "n" || answer === "no") return false;
+    }
+  } catch {
+    throw new Cancelled();
+  } finally {
+    rl.close();
+  }
+}
+
+/** Turns "--adapter a,b" into a list. "none" means an empty list. Returns the unknown names apart. */
+function parseAdapterOption(value: string, available: string[]): { chosen: string[]; unknown: string[] } {
+  const names = value
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "" && name !== NO_ADAPTER);
+  return {
+    chosen: available.filter((name) => names.includes(name)),
+    unknown: names.filter((name) => !available.includes(name)),
+  };
+}
+
+async function init(options: { adapter?: string; yes: boolean }): Promise<number> {
+  const targetDir = process.cwd();
+  const available = listAdapters();
+  const interactive = Boolean(process.stdin.isTTY) && Boolean(process.stdout.isTTY) && !options.yes;
+  const notes: string[] = [];
+
+  console.log(`Adding Relevo to ${targetDir}\n`);
+
+  // 1. Decide everything first, so that leaving with Ctrl+C writes nothing.
+  let adapters: string[] = [];
+  if (options.adapter !== undefined) {
+    const { chosen, unknown } = parseAdapterOption(options.adapter, available);
+    if (unknown.length > 0) {
+      console.error(
+        `Unknown adapter: ${unknown.join(", ")}. Available: ${[...available, NO_ADAPTER].join(", ")}.`,
+      );
+      return 1;
+    }
+    adapters = chosen;
+  } else if (interactive && available.length > 0) {
+    adapters = await multiSelect(
+      "Which harness adapters do you want to add?",
+      available.map((name) => ({ value: name, label: labelOf(name) })),
+      available.length === 1 ? available : [],
+    );
+  } else if (available.length > 0) {
+    notes.push(
+      `No adapter was added, because none was chosen. Run again with --adapter <${available.join(",")}> to add one.`,
+    );
+  }
+
+  // An instructions file that already exists is never replaced: it only needs one line.
+  const existingInstructions = new Set<string>();
+  const importsToAdd: { file: string; importLine: string }[] = [];
+  for (const name of adapters) {
+    const instructions = ADAPTERS[name]?.instructions;
+    if (!instructions || existingInstructions.has(instructions.file)) continue;
+    const { file, importLine } = instructions;
+    const path = join(targetDir, file);
+    if (!existsSync(path)) continue;
+    existingInstructions.add(file);
+    if (importsAgents(path)) {
+      notes.push(`Your ${file} already imports AGENTS.md. It was left as it is.`);
+      continue;
+    }
+    const add =
+      options.yes ||
+      (interactive &&
+        (await askYesNo(
+          `${file} already exists. Add the line ${importLine} at the end of it, so it loads Relevo's rules?`,
+        )));
+    if (add) importsToAdd.push({ file, importLine });
+    notes.push(
+      add
+        ? `Added the line ${importLine} at the end of your ${file}.`
+        : `Your ${file} was left as it is. Add the line ${importLine} to it yourself, or Relevo's rules will not be loaded.`,
+    );
+  }
+
+  // 2. Write.
+  const result: CopyResult = { created: [], skipped: [] };
+  copyMissing(templateDir, targetDir, result);
+  if (result.skipped.includes("AGENTS.md")) {
+    notes.unshift(
+      "AGENTS.md already existed and was left as it is, so Relevo's rules are not in it. " +
+        `Copy them by hand from ${join(templateDir, "AGENTS.md")}.`,
+    );
+  }
+  for (const name of adapters) copyMissing(join(adaptersDir, name), targetDir, result);
+  for (const { file, importLine } of importsToAdd) appendImport(join(targetDir, file), importLine);
+  // An existing instructions file has its own note above; it is not just "skipped".
+  result.skipped = result.skipped.filter((file) => !existingInstructions.has(file));
+
+  // 3. Report.
+  console.log(`\nCreated ${result.created.length} file${result.created.length === 1 ? "" : "s"}.`);
+  if (adapters.length > 0) console.log(`Adapters: ${adapters.map(labelOf).join(", ")}.`);
+  if (result.skipped.length > 0) {
+    console.log(`\nAlready existed, left as they are (${result.skipped.length}):`);
+    for (const file of result.skipped) console.log(`  ${file}`);
+  }
+  for (const note of notes) console.log(`\n${note}`);
+
+  console.log("\nNext: open a context on your strongest model and run");
+  if (adapters.length === 0) {
+    console.log('  "Read and follow .relevo/framework/commands/pickup.md."');
+    console.log("Make sure your harness also reads AGENTS.md at the start of a context.");
+  } else if (adapters.length === 1) {
+    console.log(`  ${ADAPTERS[adapters[0] ?? ""]?.pickup ?? "/rv-pickup"}`);
+  } else {
+    for (const name of adapters) {
+      console.log(`  ${labelOf(name)}: ${ADAPTERS[name]?.pickup ?? "/rv-pickup"}`);
+    }
+  }
+  return 0;
+}
+
+async function main(): Promise<number> {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      allowPositionals: true,
+      options: {
+        adapter: { type: "string" },
+        yes: { type: "boolean", short: "y", default: false },
+        help: { type: "boolean", short: "h", default: false },
+        version: { type: "boolean", short: "v", default: false },
+      },
+    });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    console.error('Run "relevo --help" to see the options.');
+    return 1;
+  }
+
+  const { values, positionals } = parsed;
+  const command = positionals[0];
+
+  if (values.version) {
+    const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")) as {
+      version: string;
+    };
+    console.log(manifest.version);
+    return 0;
+  }
+  if (values.help || command === undefined) {
+    console.log(HELP);
+    return 0;
+  }
+  if (command !== "init" || positionals.length > 1) {
+    console.error(`Unknown command "${positionals.join(" ")}". The only command is "init".`);
+    return 1;
+  }
+
+  try {
+    return await init({ adapter: values.adapter, yes: values.yes });
+  } catch (error) {
+    if (error instanceof Cancelled) {
+      console.log("\nCancelled. Nothing was written.");
+      return 130;
+    }
+    throw error;
+  }
+}
+
+process.exitCode = await main();

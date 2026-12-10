@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tgz
+.DS_Store
+
+# Private notes of the design sessions. Stays on the author's machine.
+CLAUDE.md

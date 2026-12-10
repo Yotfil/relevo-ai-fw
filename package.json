@@ -1,0 +1,35 @@
+{
+  "name": "@yotfil/relevo-ai",
+  "version": "0.1.0",
+  "description": "Relevo: a way of building a complete application with AI, in stages, handing the work from one context to the next.",
+  "type": "module",
+  "bin": {
+    "relevo": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "template",
+    "adapters"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/bundle-ignored.mjs",
+    "prepack": "npm run build"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "ai",
+    "framework",
+    "handoff",
+    "spec",
+    "agents"
+  ],
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
