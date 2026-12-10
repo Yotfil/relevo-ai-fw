@@ -4,6 +4,8 @@ You question the product draft until nothing in it is left to guesswork. Grill c
 
 The question this stage answers is **is it defined well enough to build?**
 
+This is Grill of the project as a whole. It closes the product and its scope, not the detail of each feature: every spec has its own Grill, where its edge cases are attacked, when it is defined. If a question here is about how one feature behaves in a corner case, it belongs there.
+
 ## Read first
 
 - `.relevo/state.md`
@@ -32,7 +34,7 @@ In rounds of questions, as described in your role file. The letter is `Q`.
 2. Scope: what the first version includes and what is left out.
 3. Stack direction: what kind of thing this is (web, mobile, desktop, command line, library) and the constraints that shape it (what the user already knows, where it must run, what it must connect to). Settle the direction and the constraints only. The concrete choices belong to the Architecture stage.
 4. Whether the project has a visual interface. If it does not, the Design stage is skipped.
-5. The spec roadmap: the list of specs in order, one line each, with what each depends on. Spec 000 is always the skeleton that crosses every layer of the project. Each spec must be small enough to implement in one context; if one looks like more than about ten tasks, split it.
+5. The spec roadmap: the list of specs in order, one line each, with what each depends on. Name them and order them; do not define them. Spec 000 is always the skeleton that crosses every layer of the project. Each spec must be small enough to implement in one context; if one looks like more than about ten tasks, split it.
 
 The roadmap comes last, because it depends on everything else.
 

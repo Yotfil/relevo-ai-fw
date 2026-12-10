@@ -30,7 +30,7 @@ Nothing is lost. Ask the AI in plain words:
 - to enter: "Read and follow `.relevo/framework/commands/pickup.md`."
 - to leave: "Read and follow `.relevo/framework/commands/handoff.md`."
 
-And make sure the harness reads `AGENTS.md` at the start of a context. If it does not do so by itself, ask for it in the same message.
+`AGENTS.md` is only a short notice (Relevo runs only when asked, and locked tests are not changed), so nothing breaks if the harness does not read it: the pickup loads the rules itself.
 
 ## Writing one for another harness
 

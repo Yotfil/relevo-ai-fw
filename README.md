@@ -50,7 +50,7 @@ A menu asks which harness adapters to add. Move with the arrow keys, check with 
 /rv-pickup
 ```
 
-It sees that the project is new and asks four things: which model you use for planning, which for implementing, the level of the project, and the language of the documents. Then it starts the first stage, Explore, and you tell it your idea.
+The first time, it asks a few things: whether the project is new or already exists, which model you use for planning and which for implementing, the level of the project, and the language of the documents. In a new project it then starts the first stage, Explore, and you tell it your idea. In an existing one it asks what you want to work on: a bug, a feature, a migration.
 
 **3. When the AI says the step is done, run:**
 
@@ -81,6 +81,8 @@ An AI context forgets everything when it ends, gets worse as it fills up, and co
 The strong model is used where a mistake is expensive (deciding what to build and checking that it was built). The cheaper model does the bulk of the work, inside limits the strong one set.
 
 You switch context and model by hand. Relevo has no orchestrator and runs no agents for you: it tells you what to open next, and you open it.
+
+**It runs only when you ask.** Installing Relevo does not change how your AI tool behaves in the project. Open it to ask a question or to look something up and it works as always: no pickup, no questions about models. Relevo starts when you run `/rv-pickup` and ends at the handoff. The only thing it leaves on at all times is one line in `AGENTS.md`: do not change a locked test.
 
 ## The two commands
 
@@ -120,7 +122,16 @@ After the signal that context is finished. Further work goes to the new one.
 
 ## A project from start to finish
 
-### Once per project, on your strongest model
+Relevo works at two levels.
+
+| Level | When | What happens |
+|---|---|---|
+| The project | once, and only in a project that starts from nothing | Explore, Grill, Design and Architecture, about the project in general |
+| Each spec | in every project, new or existing | Explore, Grill and Define that one piece of work in detail; then implement and review it |
+
+**A project that already exists skips the first level.** Nothing is documented up front. You go straight to the work, spec by spec, and the map of the system gets written as the specs go: each one adds what it learned about the area it touched.
+
+### The project, on your strongest model
 
 | Stage | What happens | What it leaves |
 |---|---|---|
@@ -129,9 +140,11 @@ After the signal that context is finished. Further work goes to the new one.
 | Design | A short brief, three clearly different directions as disposable prototypes, one chosen and refined. Skipped if the project has no visual interface. | design tokens and a usage guide |
 | Architecture | Only the decisions that would be expensive to change later, and the technical choices Relevo leaves to each project. | a map of the system and its decision records |
 
-Each stage runs in its own clean context.
+Each stage runs in its own clean context. These stages stay general: they name the specs and order them, and leave the detail of each one for later.
 
-**Question rounds.** In Grill, Design and Architecture the AI asks every question it can ask at once, each with its recommended answer, worded so that "yes" accepts it:
+In an existing project they are skipped, but you can still open one on demand, `/rv-pickup design` for a full redesign, say. It then starts from what the project already is.
+
+**Question rounds.** In Grill, Design and Architecture, and in the Grill of each spec, the AI asks every question it can ask at once, each with its proposal, worded so that "yes" accepts it:
 
 ```
 Q1 - Who is the first user: the reader, or the person who writes the stories?
@@ -149,13 +162,13 @@ Your answers unlock the next round. The stage ends when no question is left open
 
 **The design stage** is the strictest. It is judged on nine criteria: useful, intuitive, feedback and control, accessible, time to value, a reason to return, desirable, trustworthy, and context of use. Accessibility has two modes, `base` (a minimum that costs no creativity) and `full` (WCAG 2.2 level AA as a gate); you choose in the first round.
 
-### Then, for each spec
+### Each spec
 
-A spec is a small piece of the product that fits in one implementer context. The first one, spec 000, is a skeleton that crosses every layer of the project end to end.
+A spec is one piece of work that fits in one implementer context: a feature, a bug, a change, one step of a migration. In a new project the first one, spec 000, is a skeleton that crosses every layer end to end.
 
 ```
-/rv-pickup  [strong]  Define: criteria, contract, plan and acceptance tests.
-                      You approve the tests, and they are locked.
+/rv-pickup  [strong]  Explore, grill and define the spec.
+                      You approve the acceptance tests, and they are locked.
 /rv-handoff
 /rv-pickup  [mid]     Implement until the locked tests pass.
 /rv-handoff
@@ -166,6 +179,31 @@ A spec is a small piece of the product that fits in one implementer context. The
 ```
 
 Two strong-model contexts per spec: one to define, one to review.
+
+**Defining a spec has three moments.**
+
+1. **Explore.** You say what you want; the AI finds out what is really there. For a bug it reproduces it, finds where it happens and looks for the cause, not the symptom. It gives its opinion on the options.
+2. **Grill.** The AI attacks the plan, to close as many gaps as possible before a line is written. It goes through a fixed list of angles and asks about the ones the spec puts in play:
+   - inputs and limits: empty, huge, invalid, duplicated;
+   - states and sequences: halfway done, repeated, interrupted, two at once;
+   - failures: what happens when something it depends on fails, and how it is undone;
+   - who else is affected: what calls this code, data already stored;
+   - permissions and sensitive data;
+   - the interface and its accessibility, if there is one;
+   - the structure of the system, if the spec changes it;
+   - for a bug: where else the same pattern exists, and why no test caught it;
+   - for a migration: the order of the changes, and the way back.
+
+   It ends with one more question: "Suppose this shipped and failed within a month. What is the most likely cause?"
+3. **Define.** What survived is written down: criteria, the contract, the plan and the acceptance tests.
+
+Every gap found in Grill ends in one of three places: a criterion with its test, an exclusion written in the spec, or the backlog. None stays only in the conversation.
+
+**What must not change.** In code that already existed, the spec lists the behavior it must leave exactly as it is, each with a test that proves it. If no such test exists, one is written that pins the present behavior before anything is touched.
+
+**A fix for a bug** therefore carries three kinds of test: one that reproduces the bug and fails today, one for each other place the same pattern was found, and the ones that prove nothing else changed.
+
+**Work that is too big gets split.** If the Grill finds that the work does not fit in one spec, as a migration of the architecture usually does not, its result is an ordered list of specs, each one leaving the system working.
 
 **When the implementer is blocked.** It stops instead of guessing when a criterion can be read two ways, an architecture decision is missing, it would have to touch something out of scope, it failed twice at the same thing, or the spec contradicts the code. You hand off, a strong-model context resolves only that doubt and writes it down, and you hand back.
 
@@ -179,7 +217,8 @@ Two strong-model contexts per spec: one to define, one to review.
 
 | | light | standard | strict |
 |---|---|---|---|
-| Explore and Grill | one context | two contexts | two contexts |
+| Explore and Grill of the project | one context | two contexts | two contexts |
+| Grill of each spec | one short round | the angles the spec puts in play | every angle, in a clean context |
 | Spec definition | short plan with criteria | full spec | full spec plus decision records |
 | Tests | free | acceptance tests, locked | locked, enforced automatically |
 | Review | none | one review against the criteria | review plus an attempt to break it |
@@ -187,7 +226,7 @@ Two strong-model contexts per spec: one to define, one to review.
 
 The level is chosen for the project. A spec can declare its own: a light project can run one spec at strict because you want that one checked properly. Raising a level is free; lowering one needs your confirmation.
 
-At every level you keep the product document, acceptance criteria (even three lines) and the handoff with its memory.
+At every level you keep acceptance criteria (even three lines) and the handoff with its memory.
 
 ## Models
 
@@ -208,14 +247,21 @@ At the standard and strict levels, a spec's acceptance tests are written before 
 
 A test is locked only if it maps to an acceptance criterion, goes through the public interface, verifies an outcome rather than an internal step, and gives the same result every time. Everything else (the implementer's own unit tests, snapshots, checks of internals) stays free.
 
+**Who locks them.** The planner writes them while defining the spec and shows you, in plain words, what each one proves. They are locked when you approve them.
+
 If a locked test looks wrong, the implementer stops and escalates: the planner proposes the change and you approve it. The feature may really have changed, and then the test deserves to change. What may not happen is a test changing quietly.
+
+**If a locked test is changed somewhere else,** by hand or by a tool that does not use Relevo, the next `/rv-pickup` notices: it checks the lock on its way in and tells you before anything else which test changed and who changed it. You decide whether to accept the change, and then the test is locked again as it now stands, or not. Relevo does not put the test back by itself: it may be someone else's work.
+
+How the lock is recorded and enforced is decided in each project. At the standard level it is a rule the AI follows and the reviewer checks; at the strict level the project adds an automatic check.
 
 ## What is in the folder
 
 ```
-AGENTS.md          the rules every context follows
+AGENTS.md          a short notice: Relevo runs only when asked, and locked tests are not changed
 .relevo/
   framework/       instructions. Same in every project. You do not edit them.
+    rules.md       the rules of a relay, loaded by /rv-pickup
     commands/      pickup, handoff
     roles/         planner, implementer, reviewer
     stages/        explore, grill, design, architecture, define, implement, review, close
@@ -244,7 +290,8 @@ Adds Relevo to the current folder. It copies the framework, asks which harness a
 | Option | What it does |
 |---|---|
 | `--adapter <names>` | Adds these adapters without showing the menu. Several are separated by commas: `--adapter claude-code,cursor`. Use `none` for no adapter. |
-| `-y`, `--yes` | Asks nothing. Adds no adapter unless `--adapter` is given. |
+| `--local` | Keeps Relevo out of the repository. See below. |
+| `-y`, `--yes` | Asks nothing. Adds no adapter unless `--adapter` is given, and is not local unless `--local` is given. |
 | `-h`, `--help` | Shows the help. |
 | `-v`, `--version` | Shows the version. |
 
@@ -253,6 +300,13 @@ What it never does:
 - **It never overwrites a file that already exists.** Running it twice changes nothing; it lists what it left alone.
 - **It never replaces your `CLAUDE.md` or `GEMINI.md`.** If one exists, it offers to add one line to it that loads Relevo's rules.
 - **It writes nothing if you leave with Ctrl+C.** Every question is asked before the first file is created.
+
+**Using Relevo in a repository without committing it.** Sometimes you want Relevo for yourself in a repository you share, without adding its files for everyone. In a git repository `init` asks whether to keep Relevo out of it (or pass `--local`). If you say yes:
+
+- Relevo's files are excluded on your machine only, through git's own local exclude file. The shared `.gitignore` is not touched.
+- An `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` the repository already has is left exactly as it is.
+- Your specs and their memory live only on your machine, with no backup and no history. The code and the tests you write still travel with the repository as usual.
+- Your teammates see the tests you locked as ordinary tests and may change them. Relevo tells you at the next `/rv-pickup`.
 
 Run it without installing, with `npx @yotfil/relevo-ai init`, or install it once with `npm install -g @yotfil/relevo-ai` and use `relevo init` in any project.
 

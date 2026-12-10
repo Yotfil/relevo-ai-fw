@@ -4,6 +4,8 @@ The first contact with the idea. The user brings everything they have, and you h
 
 The question this stage answers is **what is worth building?**
 
+This is Explore of the project as a whole, and it runs only in a project that starts from nothing. Stay general: the product, who it is for, what it does. Do not go into how a concrete feature works. Each spec has its own Explore, in detail, when it is defined.
+
 ## Read first
 
 - `.relevo/state.md`

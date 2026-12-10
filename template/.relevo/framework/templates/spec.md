@@ -7,7 +7,8 @@ At the light level this is the only file of the spec: the plan and the memory go
 At the other levels, delete those two sections; they live in plan.md and memory.md.
 -->
 
-- Status: <defined | implementing | in review | closed>
+- Status: <draft | defined | implementing | in review | closed>
+- Kind: <feature | bug | change | migration step>
 - Level: <light | standard | strict> <— why, if it differs from the project level>
 - Depends on: <nnn, or none>
 - Tests locked: <date | not yet | not applicable at light>
@@ -17,10 +18,23 @@ At the other levels, delete those two sections; they live in plan.md and memory.
 
 <One or two sentences: what the user will be able to do, and which flow of `product.md` it serves.>
 
+## What was found
+
+<!-- From Explore. What is there today, naming the files. For a bug: how to reproduce it, where it happens and its cause. Short. -->
+
 ## Scope
 
 - In: <what this spec includes>
 - Out: <what it leaves for another spec or for the backlog>
+
+## What must not change
+
+<!-- Only in code that already existed. Behavior this spec must leave exactly as it is, each with the test that proves it.
+Delete the section when the spec builds something new. -->
+
+| Behavior | Test |
+|---|---|
+| | <path> |
 
 ## Acceptance criteria
 
@@ -51,7 +65,7 @@ the Design criteria this screen puts in play, and the accessibility mode. Delete
 
 ## Clarifications
 
-<!-- Answers to escalations, newest first, each with its date. They are part of the spec from the moment they are written. -->
+<!-- Answers to escalations, and approved changes to a locked test, newest first, each with its date. They are part of the spec from the moment they are written. -->
 
 ## Plan
 

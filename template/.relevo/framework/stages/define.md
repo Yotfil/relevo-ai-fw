@@ -1,66 +1,118 @@
 # Step: define a spec
 
-You turn one line of the roadmap into something an implementer on a cheaper model can build without guessing: criteria, a contract, a plan, and acceptance tests the user approves. Specs are defined one at a time, each just before it is built.
+You turn one piece of work into something an implementer on a cheaper model can build without guessing. A spec can be a feature, a bug, a change to something that exists, or one step of a migration. Specs are defined one at a time, each just before it is built.
+
+Defining has three moments, in this order: **explore** the work, **grill** it, and **define** it. Explore opens: what is really going on, and what are the options. Grill closes: what is being left out. Define writes down what survived.
 
 This file also covers resolving an escalation (last section).
 
 ## Read first
 
 - `.relevo/state.md`
-- `.relevo/project/product.md`
-- `.relevo/project/architecture.md`
+- `.relevo/project/product.md`, if the project has one.
+- `.relevo/project/architecture.md`, if it exists yet.
 - The decision records in `.relevo/project/decisions/` that this spec touches. Pick them from the list in `architecture.md`; do not read them all.
-- `.relevo/design/guide.md` and `.relevo/design/tokens.md`, if the spec has an interface.
+- `.relevo/design/guide.md` and `.relevo/design/tokens.md`, if they exist and the spec has an interface.
 - The spec's own folder, if it already exists.
 
 Lean on `architecture.md` to understand the system. Read code only where this spec touches it. Exploring the whole codebase from scratch at every spec is the most expensive habit this role can have.
 
-## How it runs
+## 1. Explore
 
-Ask the user what you need to know, each question with your recommendation, and group the ones that do not depend on each other. Look up facts yourself.
+The user leads. Let them say what they want before you question anything.
 
-### 1. Scope
+Then find out what is really there. Facts are yours to find:
 
-State what the spec includes and what it leaves out, and confirm it with the user. If something the user wants does not fit, it is another spec: add it to the roadmap or the backlog.
+- **Read the code this work touches,** and only that. Say what you found, naming the files.
+- **For a bug:** reproduce it first. Then find where it happens and why. Keep going until you reach the cause, and say plainly when all you have is the symptom. A fix aimed at the symptom is how an incident comes back.
+- **For a feature or a change:** find how the nearest existing thing is built, so the new work follows what is already there.
+- **For a migration:** find what depends on what is being replaced.
 
-### 2. Level
+Give your opinion: the options you see, which one you would take, what each one risks. Here your opinion may move what the user asked for.
 
-The spec inherits the project level unless it declares its own. Suggest the level you think fits and say why; the user confirms or changes it. Raising it is free. Lowering it needs the user's explicit confirmation.
+**If `architecture.md` does not exist yet** (the first spec of an existing project), create it from its template now, with only what this spec needs and what you verified yourself: how to run the project and its tests, and where code and tests live. Do not document the rest of the system. If the spec is `standard` or `strict`, also settle with the user where locked tests are kept and how the lock is recorded, and write it there. Propose the simplest thing the project's own tools already allow.
+
+Then settle two things with the user:
+
+- **Scope.** What the spec includes and what it leaves out. If something the user wants does not fit, it is another spec: add it to the specs table or to the backlog.
+- **Level.** The spec inherits the project level unless it declares its own. Suggest the level you think fits and say why; the user confirms or changes it. Raising it is free. Lowering it needs the user's explicit confirmation.
 
 **Sensitive areas.** If the spec touches authentication, payments, permissions or data migrations and its level is `light`, warn the user and recommend `standard`, saying why. This is a suggestion, not a floor. If the user stays at `light`, do it, and write in the spec header: "sensitive area, light level by user decision".
 
-### 3. Acceptance criteria
+## 2. Grill
+
+Now attack what Explore produced. Take the work to its limits and look for everything that could make it fail, come back, or break something else. The aim is to close as many gaps as possible before a line is written, because a gap found here costs one question and a gap found after costs a spec.
+
+Run it in rounds of questions, as your role file describes. The letter is `Q`, numbered from Q1 within this spec.
+
+**The tree.** Its roots are the doubts Explore left open. Its branches are the angles below. Agreeing with the user is not enough here: your job is to find what the plan does not mention. Ask about concrete cases ("what happens if the user does this twice in a row?"), not about whether the plan sounds right.
+
+**The angles.** Go through them and ask about the ones this spec puts in play:
+
+1. **Inputs and limits:** empty, huge, invalid, duplicated, in another format.
+2. **States and sequences:** halfway done, repeated, interrupted, out of order, two at once.
+3. **Failures:** what happens when something this depends on fails, and how the result is undone.
+4. **Who else is affected:** what calls this code, data that is already stored, other specs in progress.
+5. **Permissions and sensitive data:** who may do this, and what must not be exposed.
+6. **The interface,** if there is one: apply the Design lens (`.relevo/framework/stages/design.md`), the states of the screen (empty, loading, error, success) and its accessibility in the project's mode.
+7. **The structure,** if this spec changes how the system is built: apply the lens of `.relevo/framework/stages/architecture.md` (data model, security, failure modes, cost, reversibility, operational complexity). This spec is doing architecture, so its decisions are recorded as that file says.
+8. **For a bug:** where else the same pattern exists, and why no test caught it.
+9. **For a migration:** the order of the changes, that the system keeps working after each one, and the way back.
+
+**What must not change.** In code that already exists, list the behavior this spec must leave exactly as it is. Each item needs a test that proves it: one that already exists, or one written now that pins the present behavior, before anything is touched.
+
+**The last question.** When the frontier is empty, ask one more: "Suppose this shipped and failed within a month. What is the most likely cause?" Give your own answer as the proposal. It brings out what the angles missed.
+
+**If it does not fit.** A spec must fit in one implementer context, about ten tasks. If the work is bigger, as a migration usually is, the result of this Grill is an ordered list of specs, each one leaving the system working, each with what it depends on. Tell the user, add them to the specs table, and go on defining only the first one.
+
+**Every gap ends somewhere.** Each gap you found becomes one of three things: an acceptance criterion with its test, an exclusion written under "Out" in the scope, or a line in `project/backlog.md`. Nothing found here stays only in the conversation.
+
+**How far to go** depends on the level:
+
+| Level | Grill |
+|---|---|
+| `light` | one short round, with the angles that clearly apply |
+| `standard` | every angle the spec puts in play |
+| `strict` | every angle; for each one you leave out, say why it does not apply. Grill runs in a clean context (see below) |
+
+Grill is done when the frontier is empty, every gap has ended somewhere, and the user confirmed.
+
+**At the strict level,** Grill starts clean, so that it does not inherit the assumptions of the exploration. When Explore ends, write what it found into `spec.md` with status `draft`, show it to the user, and tell them to run `/rv-handoff`. The next planner context reads only that draft and starts here.
+
+## 3. Define
+
+### Acceptance criteria
 
 Write what must be true when the spec is done, as behavior someone can observe. Number them. Each one must be checkable: if you cannot imagine the test, the criterion is not finished.
 
-If the spec has an interface, apply the Design lens (`.relevo/framework/stages/design.md`), and only the criteria that this screen puts in play. The criteria of the spec must include the states of the screen (empty, loading, error, success) and its accessibility in the project's mode.
+Include the criteria that came out of Grill. For a bug, the first criterion is that the reported failure no longer happens, and each place the same pattern was found has its own.
 
-### 4. Contract
+### Contract
 
 Define the public interface through which the behavior is reached: what goes in, what comes out, what happens on error. The contract comes before the tests, because the tests go through it. If the contract has to change while implementing, that is a rethink, never a patch to a test.
 
-### 5. Plan
+### Plan
 
-List the tasks, in order, each small and each tied to the criterion it serves. The spec must fit in one implementer context. If the plan goes past about ten tasks, split the spec and tell the user.
+List the tasks, in order, each small and each tied to the criterion it serves.
 
-### 6. Acceptance tests
+### Acceptance tests
 
-Write the tests, as real test code, in the place `architecture.md` gives for locked tests. At least one per criterion.
+Write the tests, as real test code, in the place `architecture.md` gives for locked tests. At least one per criterion, and one per item of "What must not change".
 
 Lock the *what*, not the *how*. For each test ask: "if the implementation were rewritten without changing the behavior, must this test still pass?" If yes, it can be locked.
 
 A test is locked only if it meets all four:
 
-1. it maps to an acceptance criterion;
+1. it maps to an acceptance criterion or to something that must not change;
 2. it goes through the public interface;
 3. it verifies an outcome, not an internal step;
 4. it is deterministic.
 
-Never lock: snapshots, the internal structure of the interface, private methods, verifications of mocks. Those belong to the implementer's free tests.
+Never lock: snapshots, the internal structure of the interface, private methods, verifications of mocks. Those belong to the implementer's free tests. The tests the project already had before this spec are not locked either, unless the user decides to lock one here.
 
-If the project can already run tests, run these and confirm they fail because the behavior is missing, and not because the test is broken.
+Run them now, if the project can run tests. A test for new behavior must fail because the behavior is missing, and not because the test is broken. For a bug, the test that reproduces it must fail today. A test of what must not change must pass today.
 
-### 7. Approval and lock
+### Approval and lock
 
 Show the user the criteria and the tests, in plain words: what each test proves. When they approve, the tests are locked. Apply the lock the way `architecture.md` says, and write the date in the spec header.
 
@@ -68,17 +120,19 @@ From here on, nobody changes a locked test without the user's approval.
 
 ## Spec 000
 
-The first spec is the skeleton: the thinnest thing that crosses every layer the project has, end to end, up to wherever it is delivered. It also sets up what every later spec relies on: the design tokens in the format the code consumes, the base components of the guide, the test runner, the lock, and the automatic checks.
+Only in a project that started new. The first spec is the skeleton: the thinnest thing that crosses every layer the project has, end to end, up to wherever it is delivered. It also sets up what every later spec relies on: the design tokens in the format the code consumes, the base components of the guide, the test runner, the lock, and the automatic checks.
 
 Its acceptance tests prove that the skeleton runs end to end. Since no test runner exists yet, the lock takes effect once the implementer has it working; from that moment the tests are as locked as any other.
 
 At the light level the skeleton shrinks to the minimum that runs and can be delivered, without the automatic checks.
 
+An existing project has no spec 000: its skeleton is already there.
+
 ## Result
 
 In `.relevo/specs/<nnn-name>/`:
 
-- `spec.md`, from its template, with status `defined`.
+- `spec.md`, from its template, with status `defined`. It holds what Explore found, what must not change, the criteria and the contract.
 - `plan.md`, from its template.
 - The acceptance tests, in the project's test location, locked.
 
@@ -90,7 +144,7 @@ The user approved the criteria and the tests, and the tests are locked. Then tel
 
 ## At the light level
 
-A short plan with criteria, even three lines. Tests are free, so nothing is locked and step 7 is only the user's approval of the criteria. Use a single file: `spec.md`, with the plan and the memory as sections inside it, and no `plan.md` or `memory.md`.
+The three moments still happen, briefly: say what you found, ask one short round, and write a short plan with criteria, even three lines. Tests are free, so nothing is locked and the approval is only of the criteria. Use a single file: `spec.md`, with the plan and the memory as sections inside it, and no `plan.md` or `memory.md`.
 
 ## Resolving an escalation
 

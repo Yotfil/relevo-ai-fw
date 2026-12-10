@@ -4,18 +4,27 @@ Pickup is the way into the work. You are a clean context: you know nothing about
 
 The user may pass a target: a stage (`/rv-pickup grill`) or a spec (`/rv-pickup spec 4`). With no target, you work out what comes next.
 
+**Before anything else, read `.relevo/framework/rules.md`.** Those rules hold for the whole relay.
+
 ## 1. Read the index
 
 Read `.relevo/state.md`.
 
-**If it does not exist, the project is new.** Do this instead of step 2:
+**If it does not exist, Relevo has not been used here yet.** Do this instead of step 2:
 
+- Ask whether this is a new project or one that already exists. Look at the folder first and recommend: if it already holds an application's code, it is an existing project. This is the user's decision, and it is asked only this once.
 - Ask which concrete model the user runs for each tier: the strong one, which plans, defines and reviews, and the mid one, which implements. This question is not optional and is not an offer: do not go on until both are answered. Someone with a single model gives the same one twice. Save the answer in `.relevo/local.md` (the format is in step 4).
-- Ask which level the project runs at (`light`, `standard` or `strict`; the table is in `AGENTS.md`). Recommend one and say why in a sentence.
+- Ask which level the project runs at (`light`, `standard` or `strict`; the table is in `rules.md`). Recommend one and say why in a sentence.
 - Ask which language the result documents should be written in. Recommend the language the user is writing to you in.
-- Create `.relevo/state.md` from `.relevo/framework/templates/state.md` with those two answers.
+- Create `.relevo/state.md` from `.relevo/framework/templates/state.md` with those answers.
 - Create `.relevo/project/models.md` and `.relevo/project/backlog.md` from their templates, unchanged.
-- The step to start is Explore. Go on to step 3, and skip step 6: there is nothing to check yet.
+
+Then, depending on the first answer:
+
+- **New project.** The step to start is Explore.
+- **Existing project.** Mark the four stages of the project phase `skipped` in `state.md`: the project already has a product, a look and an architecture, and nothing is documented up front. There is no spec 000. Ask the user what they want to work on now (a bug, a feature, a change, a migration): that is the first spec, and the step to start is "Define a spec".
+
+Go on to step 3, and skip step 6: there is nothing to check yet.
 
 This is the only time pickup writes `state.md`. Afterwards only handoff does.
 
@@ -23,11 +32,14 @@ This is the only time pickup writes `state.md`. Afterwards only handoff does.
 
 The project phase comes first. Its stages run in this order: Explore, Grill, Design, Architecture. The current stage is the first one that is not `closed` or `skipped`.
 
-Once the project phase is done, the work is in the specs. For each spec that `state.md` lists as `open`, read the header of its `spec.md` to see which step it is in. A spec that is `pending` can be opened when every spec it depends on is `closed`.
+Once the project phase is done, the work is in the specs. For each spec that `state.md` lists as `open`, read the header of its `spec.md` to see which step it is in. A spec whose status is `draft` is still being defined: the step is "Define a spec", continuing at its Grill. A spec that is `pending` can be opened when every spec it depends on is `closed`.
 
 - If the user passed a target, use it. If the target cannot start yet (an earlier stage is not closed, or a spec it depends on is not closed), say so and say what has to happen first.
 - If exactly one thing can be done, that is the step.
 - If several can be done (for example, review spec 3 or define spec 4), list them in one line each and ask the user to choose.
+- If nothing is open or pending, ask the user what they want to work on. It becomes a new spec, numbered after the last one, and the step is "Define a spec".
+
+In an existing project the stages of the project phase are `skipped`, so the work is always in the specs. A skipped stage can still be opened on demand (`/rv-pickup design`, for a full redesign, say). It then starts from what the project already is, never from nothing: read `project/architecture.md` and the part of the code the stage is about before asking anything.
 
 ## 3. Find the role and the tier
 
@@ -81,6 +93,10 @@ What is written can be out of date. Before trusting it, compare it with what is 
 
 - **Results against the index.** Each result document carries its status in its header. Check that it agrees with `state.md`. A stage listed as `closed` whose result is missing or still `draft` is a mismatch.
 - **For spec work**, also check the state of the repository (what has changed and is not yet saved in version control) and run the tests the spec's `memory.md` names under "How to verify". Compare the result with what the memory says. (At the light level the memory is the "Memory" section of the spec's `spec.md`.)
+
+- **The lock.** Check that no locked test, its test data or the configuration it runs with has changed since it was locked, in any spec. Do it the cheap way: ask version control what changed in the place `architecture.md` gives for locked tests since the last handoff, or use the lock mechanism the project chose. Do not reread the tests. A change the spec records under "Clarifications" was approved and is fine.
+
+  If a locked test changed with no approval on record, say so before anything else: which test, what changed and, if version control tells you, who changed it. Someone may have changed it on purpose, in a place where Relevo is not used. The user decides: accept the change, and then record it under "Clarifications" in that spec with the date, so the test is locked again as it now stands; or not accept it. Do not restore the test yourself. It may be someone else's work.
 
 If something does not match, say exactly what, and ask the user how to proceed. Do not go on as if the written version were true, and do not fix the record yourself.
 

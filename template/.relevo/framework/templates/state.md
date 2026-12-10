@@ -3,11 +3,12 @@
 <!--
 The index of the project: where it is and what comes next.
 One page at most. It points to documents; it never copies them.
-Created by /rv-pickup on a new project. After that, only /rv-handoff writes it,
+Created by the first /rv-pickup. After that, only /rv-handoff writes it,
 and only when a stage changes status, a spec opens or closes, or the reading list changes.
 -->
 
 - Project: <name>
+- Started as: <new project | existing project>
 - Level: <light | standard | strict>
 - Language of result documents: <language>
 - Updated: <date>
@@ -15,6 +16,7 @@ and only when a stage changes status, a spec opens or closes, or the reading lis
 ## Project phase
 
 Status is one of: `pending`, `in progress`, `closed`, `skipped`.
+In an existing project the four stages are `skipped`: the work goes straight to the specs.
 
 | Stage | Status | Result |
 |---|---|---|

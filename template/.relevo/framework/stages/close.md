@@ -20,6 +20,8 @@ Go through every item. If one fails, do not close: tell the user what is missing
 
 4. **The map is current.** If this spec changed the system (a new piece, a new layer, a new command, a new place where something lives), update `project/architecture.md`. It describes the present.
 
+   **The map also grows with what was learned.** If this spec worked in an area the map did not cover, add a short paragraph about it: what the area does and where it lives. Write only what was verified, and keep the map short. In an existing project this is how the map gets written: spec by spec, and only for the areas that are actually worked on.
+
 5. **Decisions are recorded.** If a decision taken in this spec affects more than this spec, is hard to reverse, or another agent could choose differently next time, write its record in `project/decisions/`. At the light level, write it in `architecture.md`.
 
 6. **The design is current.** If a token or a base component changed, update `design/tokens.md` and `design/guide.md`.

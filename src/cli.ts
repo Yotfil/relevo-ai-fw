@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
   copyFileSync,
@@ -8,7 +9,7 @@ import {
   readdirSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { emitKeypressEvents } from "node:readline";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -20,6 +21,7 @@ const templateDir = join(packageRoot, "template");
 const adaptersDir = join(packageRoot, "adapters");
 
 const NO_ADAPTER = "none";
+const EXCLUDE_HEADER = "# Relevo, kept on this machine only (relevo init --local)";
 
 interface AdapterInfo {
   /** How the adapter is shown to the user. */
@@ -59,7 +61,10 @@ Usage:
 Options for init:
   --adapter <names>  Harness adapters to add, separated by commas: ${listAdapters().join(", ")}, or ${NO_ADAPTER}.
                      Asked with a menu if omitted.
-  -y, --yes          Do not ask anything. Adds no adapter unless --adapter is given.
+  --local            Keep Relevo out of the repository: its files stay on this machine and are
+                     not committed. Asked if omitted, when the folder is a git repository.
+  -y, --yes          Do not ask anything. Adds no adapter unless --adapter is given, and is
+                     not local unless --local is given.
 
 Other:
   -h, --help         Show this help
@@ -241,13 +246,15 @@ function multiSelect(question: string, choices: Choice[], checkedAtStart: string
   });
 }
 
-async function askYesNo(question: string): Promise<boolean> {
+async function askYesNo(question: string, byDefault = true): Promise<boolean> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   rl.on("SIGINT", () => rl.close());
   try {
     for (;;) {
-      const answer = (await rl.question(`${question} [Y/n]: `)).trim().toLowerCase();
-      if (answer === "" || answer === "y" || answer === "yes") return true;
+      const hint = byDefault ? "[Y/n]" : "[y/N]";
+      const answer = (await rl.question(`${question} ${hint}: `)).trim().toLowerCase();
+      if (answer === "") return byDefault;
+      if (answer === "y" || answer === "yes") return true;
       if (answer === "n" || answer === "no") return false;
     }
   } catch {
@@ -255,6 +262,49 @@ async function askYesNo(question: string): Promise<boolean> {
   } finally {
     rl.close();
   }
+}
+
+/** Asks git one thing about the folder. Returns nothing when it is not a git repository. */
+function git(targetDir: string, ...args: string[]): string | undefined {
+  try {
+    return execFileSync("git", args, { cwd: targetDir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The lines that keep what was just created out of version control, on this machine only.
+ * `.relevo/` goes as a whole, each command by its own file or folder (the first part of the
+ * path that starts with "rv-"), and any other file by itself.
+ */
+function excludeEntries(created: string[], repoPrefix: string): string[] {
+  const entries = new Set<string>([`/${repoPrefix}.relevo/`]);
+  for (const file of created) {
+    const parts = file.split(sep);
+    if (parts[0] === ".relevo") continue;
+    const command = parts.findIndex((part) => part.startsWith("rv-"));
+    if (command === -1) {
+      entries.add(`/${repoPrefix}${parts.join("/")}`);
+    } else {
+      const isFolder = command < parts.length - 1;
+      entries.add(`/${repoPrefix}${parts.slice(0, command + 1).join("/")}${isFolder ? "/" : ""}`);
+    }
+  }
+  return [...entries].sort();
+}
+
+/** Adds the entries git does not have yet to its local exclude file. Returns how many were added. */
+function addToExclude(excludeFile: string, entries: string[]): number {
+  const current = existsSync(excludeFile) ? readFileSync(excludeFile, "utf8") : "";
+  const present = new Set(current.split(/\r?\n/).map((line) => line.trim()));
+  const missing = entries.filter((entry) => !present.has(entry));
+  if (missing.length === 0) return 0;
+  const header = present.has(EXCLUDE_HEADER) ? "" : `${EXCLUDE_HEADER}\n`;
+  const separator = current === "" || current.endsWith("\n") ? "" : "\n";
+  mkdirSync(dirname(excludeFile), { recursive: true });
+  appendFileSync(excludeFile, `${separator}${header}${missing.join("\n")}\n`);
+  return missing.length;
 }
 
 /** Turns "--adapter a,b" into a list. "none" means an empty list. Returns the unknown names apart. */
@@ -269,7 +319,7 @@ function parseAdapterOption(value: string, available: string[]): { chosen: strin
   };
 }
 
-async function init(options: { adapter?: string; yes: boolean }): Promise<number> {
+async function init(options: { adapter?: string; yes: boolean; local: boolean }): Promise<number> {
   const targetDir = process.cwd();
   const available = listAdapters();
   const interactive = Boolean(process.stdin.isTTY) && Boolean(process.stdout.isTTY) && !options.yes;
@@ -300,6 +350,22 @@ async function init(options: { adapter?: string; yes: boolean }): Promise<number
     );
   }
 
+  // Local only: Relevo's files stay out of version control, and nothing the repository
+  // already has is edited.
+  const excludePath = git(targetDir, "rev-parse", "--git-path", "info/exclude");
+  const excludeFile = excludePath === undefined ? undefined : resolve(targetDir, excludePath);
+  let local = options.local;
+  if (local && excludeFile === undefined) {
+    console.error("--local needs a git repository, and this folder is not inside one.");
+    return 1;
+  }
+  if (!local && interactive && excludeFile !== undefined) {
+    local = await askYesNo(
+      "Keep Relevo out of this repository? Its files stay on this machine and are not committed.",
+      false,
+    );
+  }
+
   // An instructions file that already exists is never replaced: it only needs one line.
   const existingInstructions = new Set<string>();
   const importsToAdd: { file: string; importLine: string }[] = [];
@@ -312,6 +378,12 @@ async function init(options: { adapter?: string; yes: boolean }): Promise<number
     existingInstructions.add(file);
     if (importsAgents(path)) {
       notes.push(`Your ${file} already imports AGENTS.md. It was left as it is.`);
+      continue;
+    }
+    if (local) {
+      notes.push(
+        `Your ${file} belongs to the repository and was left as it is. Relevo is started with its commands, so it works without it.`,
+      );
       continue;
     }
     const add =
@@ -333,14 +405,24 @@ async function init(options: { adapter?: string; yes: boolean }): Promise<number
   copyMissing(templateDir, targetDir, result);
   if (result.skipped.includes("AGENTS.md")) {
     notes.unshift(
-      "AGENTS.md already existed and was left as it is, so Relevo's rules are not in it. " +
-        `Copy them by hand from ${join(templateDir, "AGENTS.md")}.`,
+      "AGENTS.md already existed and was left as it is. Relevo still works, because its commands load its rules. " +
+        "What is missing is its short notice: that Relevo runs only when asked, and that locked tests must not be changed. " +
+        (local ? "" : `You can copy it from ${join(templateDir, "AGENTS.md")}.`),
     );
   }
   for (const name of adapters) copyMissing(join(adaptersDir, name), targetDir, result);
   for (const { file, importLine } of importsToAdd) appendImport(join(targetDir, file), importLine);
   // An existing instructions file has its own note above; it is not just "skipped".
   result.skipped = result.skipped.filter((file) => !existingInstructions.has(file));
+
+  if (local && excludeFile !== undefined) {
+    const prefix = git(targetDir, "rev-parse", "--show-prefix") ?? "";
+    const added = addToExclude(excludeFile, excludeEntries(result.created, prefix));
+    notes.push(
+      `Local only: Relevo's files will not be committed (${added} line${added === 1 ? "" : "s"} added to ${excludePath}). ` +
+        "Nobody else who works on this repository gets them.",
+    );
+  }
 
   // 3. Report.
   console.log(`\nCreated ${result.created.length} file${result.created.length === 1 ? "" : "s"}.`);
@@ -373,6 +455,7 @@ async function main(): Promise<number> {
       options: {
         adapter: { type: "string" },
         yes: { type: "boolean", short: "y", default: false },
+        local: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "v", default: false },
       },
@@ -403,7 +486,7 @@ async function main(): Promise<number> {
   }
 
   try {
-    return await init({ adapter: values.adapter, yes: values.yes });
+    return await init({ adapter: values.adapter, yes: values.yes, local: values.local });
   } catch (error) {
     if (error instanceof Cancelled) {
       console.log("\nCancelled. Nothing was written.");

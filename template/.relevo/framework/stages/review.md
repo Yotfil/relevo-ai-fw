@@ -13,7 +13,7 @@ There is no review at the light level. If the spec is `light`, this step does no
 - `.relevo/project/architecture.md`
 - `.relevo/design/guide.md` and `.relevo/design/tokens.md`, if the spec has an interface
 
-**Do not read the "Log" of `memory.md` yet.** It holds what the implementer did and why. Reading it first would give you their assumptions, and checking without them is the reason you are here. You will read it in step 6, after your findings are written.
+**Do not read the "Log" of `memory.md` yet.** It holds what the implementer did and why. Reading it first would give you their assumptions, and checking without them is the reason you are here. You will read it in step 7, after your findings are written.
 
 ## How it runs
 
@@ -21,13 +21,15 @@ There is no review at the light level. If the spec is `light`, this step does no
 
 2. **Check the lock.** Confirm that no locked test, test data or test configuration changed since the tests were locked. If one did, tell the user at once.
 
-3. **Check each criterion.** Go through the acceptance criteria one by one, against the code. Check the letter, and then the intent: code can satisfy the wording of a criterion and still miss what it was for.
+3. **Check what must not change.** Go through that section of the spec: each item still holds, and its test passes. A behavior that changed and was listed there is a bug.
 
-4. **Check the interface,** if there is one, with the Design lens (`.relevo/framework/stages/design.md`): the criteria this screen puts in play, its states, the accessibility of the project's mode, and that every visual value is a token.
+4. **Check each criterion.** Go through the acceptance criteria one by one, against the code. Check the letter, and then the intent: code can satisfy the wording of a criterion and still miss what it was for.
 
-5. **Try to break it** (strict level only). Edge cases, invalid input, intermediate states, things done in an unexpected order, two things at once. For each failure you find, write a test that proves it. These are free tests until the user decides otherwise.
+5. **Check the interface,** if there is one, with the Design lens (`.relevo/framework/stages/design.md`): the criteria this screen puts in play, its states, the accessibility of the project's mode, and that every visual value is a token.
 
-6. **Write your findings, then read the Log.** Record what you found in "Review findings" in `memory.md`. Only then read the "Log", and check the decisions the implementer took alone. One that affects other parts of the system or is hard to undo should have been escalated: that is a finding too.
+6. **Try to break it** (strict level only). Edge cases, invalid input, intermediate states, things done in an unexpected order, two things at once. For each failure you find, write a test that proves it. These are free tests until the user decides otherwise.
+
+7. **Write your findings, then read the Log.** Record what you found in "Review findings" in `memory.md`. Only then read the "Log", and check the decisions the implementer took alone. One that affects other parts of the system or is hard to undo should have been escalated: that is a finding too.
 
 ## Findings
 

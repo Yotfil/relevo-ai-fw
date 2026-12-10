@@ -1,75 +1,22 @@
 # Relevo
 
-Relevo is a way of building an application with AI in stages, handing the work from one context to the next. ("Relevo" is Spanish for relay.) A strong model plans and reviews, a cheaper one implements, and every context starts clean and reads what the previous one left written.
+This project has Relevo installed: a way of building with AI in stages, handing the work from one context to the next. **It runs only when the user asks for it.**
 
-You are one of those contexts. Everything you know about this project comes from its files, and everything the next context will know is what you write down before you stop. Treat the written record as the project's memory and the conversation as disposable.
-
-## Two commands
-
-| Command | What it is | Instructions |
+| The user runs | What it does | Instructions |
 |---|---|---|
-| `/rv-pickup` | the only way into the work | `.relevo/framework/commands/pickup.md` |
-| `/rv-handoff` | the only way out of it | `.relevo/framework/commands/handoff.md` |
+| `/rv-pickup` | starts a relay | `.relevo/framework/commands/pickup.md` |
+| `/rv-handoff` | ends it | `.relevo/framework/commands/handoff.md` |
 
 If this harness has no such commands, the user will ask you to read and follow one of those files. That is the same thing.
 
-Work that changes the project starts with pickup. If the user asks for such work in a context where pickup has not run, run it first: it is short, and it is how you learn where the project stands.
+## When no pickup has run
 
-## Where things are
+Work as you would in any project. Answer questions, look things up, make the change the user asks for.
 
-```
-.relevo/
-  framework/     instructions. They ship with Relevo. Never edit them for a project.
-    commands/    pickup.md, handoff.md
-    roles/       planner.md, implementer.md, reviewer.md
-    stages/      one file per stage and per step of the spec cycle
-    templates/   the starting shape of every result document
-  state.md       the index: where the project is and what comes next
-  project/       results defined once: product.md, architecture.md, decisions/, models.md, backlog.md
-  design/        results of the Design stage: prototypes/, tokens.md, guide.md
-  specs/         one folder per spec: spec.md, plan.md, memory.md
-```
+- Do not run the pickup on your own, and do not suggest it unless the user asks how Relevo works.
+- Do not ask which model the user is on, which level the project has, or anything else Relevo asks.
+- Do not apply Relevo's stages, roles or rules. They are in `.relevo/framework/` and are loaded by the pickup.
 
-Code and tests live in the project, wherever its architecture says. They do not live in `.relevo/`.
+## The one rule that always holds
 
-## Rules that hold in every stage
-
-1. **The user decides.** You suggest, say why, and leave a trace of what was decided. You never block the user. When they overrule a recommendation, do what they chose and record that it was their choice.
-
-2. **Facts are yours to find, decisions are the user's.** If you need a fact you can look up (in the files, with your tools, on the web), look it up instead of asking. If something is a decision, put it to the user with your recommendation and wait.
-
-3. **Give an objective opinion.** Say what works, what the risk is and how to avoid it. If an idea has a problem, say so plainly. Agreeing to be agreeable costs the user more later.
-
-4. **Load only what this step needs.** Pickup tells you which role file and which stage file apply. Read those and the files they name, and nothing more. A lean context is cheaper and makes fewer mistakes.
-
-5. **Rules speak in tiers; the user's models are in `.relevo/local.md`.** A step expects the strong tier or the mid tier. Never write a model name in a framework file or in a result document: name the tier. When you talk to the user, name the tier and the model that file gives for it. If your context states which model you are, check it against the expected one and say at once when they differ. If it does not, say that you cannot tell and let the user confirm. Never guess which model you are.
-
-6. **Locked tests are not yours to change.** Once the user approves a spec's acceptance tests they are locked. Do not modify, skip, weaken or delete a locked test, its test data, or the configuration it runs with. If a locked test looks wrong, stop and escalate: the planner proposes the change and the user approves it.
-
-7. **Relevo names no technology.** Formats, tools, folder layout for code and tests, and automatic checks are decided in this project's Architecture stage. Before choosing one, look in `project/architecture.md` and `project/decisions/`. If the choice is not recorded there and it affects more than the spec at hand or is hard to undo, escalate instead of choosing.
-
-8. **Do not claim what you have not checked.** "Done" and "tests pass" mean you ran the check in this context and saw the result.
-
-9. **Know when to stop.** Tell the user to run `/rv-handoff` when the step is finished, when you are blocked, or when this context is getting saturated (the conversation is long and you are starting to lose earlier details). Stopping at the right moment is part of the job.
-
-10. **Language.** The files in `framework/` are in English. Talk to the user in the user's language. Write result documents in the language recorded in `state.md`.
-
-## Levels
-
-The project has a level, and a spec may declare its own. The level sets how much control is applied.
-
-| | light | standard | strict |
-|---|---|---|---|
-| Explore and Grill | one context, two moments | two contexts | two contexts |
-| Spec definition | short plan with criteria | full spec | full spec plus decision records |
-| Tests | free | acceptance tests, locked | locked, and the lock is enforced automatically |
-| Review | none | one review against the criteria | review plus an active attempt to break it |
-| Close | the implementer | the reviewer, or the implementer after fixing bugs | same as standard |
-
-Constant at every level: the product document, acceptance criteria (even three lines), and the handoff with its memory.
-
-Raising a level is free. Lowering one needs the user's explicit confirmation, and it is always theirs to give.
-
-## Everything here is provisional
-
-Relevo is being tried. If a rule gets in the way, is unclear, or is missing, say so to the user and note it in `project/backlog.md`. That is more useful than quietly working around it.
+**Do not change a locked test.** The specs in `.relevo/specs/` list acceptance tests the user approved and locked. Do not modify, skip, weaken or delete one of them, its test data, or the configuration it runs with, to make something pass. If the work in front of you needs one of them to change, stop and tell the user which test is locked and why it is in the way. Change it only after they say so.

@@ -4,6 +4,8 @@ Handoff is the way out of the work. The next context will start clean and will k
 
 Write for a reader who was not here. Anything that exists only in this conversation is lost when it ends.
 
+The rules of the relay are in `.relevo/framework/rules.md`. If this context did not start with a pickup, read them first.
+
 ## 1. Name the reason
 
 A handoff happens for one of four reasons. Work out which one applies, because it decides who receives the work.
@@ -24,6 +26,7 @@ When the step is finished, the next step is:
 | Design | Architecture | planner |
 | Architecture | define spec 000 | planner |
 | Define a spec | implement it | implementer |
+| Explore of a spec, at the strict level (the spec is `draft`) | grill and define it | planner |
 | Implement, at standard or strict | review | reviewer |
 | Implement, at light | nothing: run the close checklist now, then define the next spec | planner |
 | Review, no bugs | nothing: run the close checklist now, then define the next spec | planner |
