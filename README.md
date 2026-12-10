@@ -51,13 +51,19 @@ In Grill, Design and Architecture the AI asks in rounds: every question it can a
 
 ## Install
 
-By hand, for now.
+In the root of your project, with Node 20.12 or later:
 
-1. Copy the contents of `template/` into the root of your project. That adds `AGENTS.md` and the `.relevo/` folder.
-2. Copy the contents of the adapter for your harness, from `adapters/`, into the same root. For Claude Code that is `adapters/claude-code/`. If your project already has a `CLAUDE.md`, do not overwrite it: add the line `@AGENTS.md` to yours instead.
-3. If the project is under version control, keep `.relevo/local.md` out of it. With git this is already handled by the `.gitignore` inside `.relevo/`.
+```
+npx @yotfil/relevo-ai init
+```
 
-No adapter for your harness? See `adapters/README.md`: Relevo works without one.
+It copies the framework (`AGENTS.md` and the `.relevo/` folder) and asks which harness adapters to add: Claude Code, Codex CLI, Cursor, Gemini CLI, Kiro, or none. It never overwrites a file that already exists. If your project already has a `CLAUDE.md` or a `GEMINI.md`, it offers to add one line to it instead of replacing it.
+
+To keep the command around, install it once with `npm install -g @yotfil/relevo-ai` and then run `relevo init` in any project.
+
+Only the Claude Code adapter has been used for real. The other four were written from each harness's documentation and have not been run there yet: see `adapters/README.md` for what is known and what is in doubt. No adapter for your harness? Relevo works without one; the same file explains how.
+
+If the project is under version control, `.relevo/local.md` must stay out of it. With git this is already handled by the `.gitignore` inside `.relevo/`.
 
 ## Start
 
@@ -67,7 +73,9 @@ Open a context on your strongest model and run:
 /rv-pickup
 ```
 
-It sees that the project is new, asks you for the level and the language of the documents, and starts Explore.
+In Codex CLI the command is typed `$rv-pickup`. `relevo init` tells you the form for the adapters you chose.
+
+It sees that the project is new, asks which model you use for planning and which for implementing, the level, and the language of the documents, and starts Explore.
 
 From then on the rule is always the same: start every context with `/rv-pickup`, and leave it with `/rv-handoff` when the AI tells you the step is done.
 
@@ -99,7 +107,7 @@ AGENTS.md          the rules every context follows
   local.md         which concrete model each tier is, for you. Never shared.
 ```
 
-To update Relevo in a project, replace `.relevo/framework/` and `AGENTS.md`. Nothing your project produced lives there.
+To update Relevo in a project, replace `.relevo/framework/` and `AGENTS.md` by hand with the ones from a newer version (`init` does not overwrite them). Nothing your project produced lives there.
 
 ## Models
 
@@ -115,9 +123,14 @@ This version exists to be tried and corrected. While you use it:
 - Watch for the two failure modes of escalation: the implementer stopping too often, and the implementer guessing when it should have stopped.
 - Watch which lines of the stage files never produce a useful question. They are candidates to delete.
 
-That list, after one small real project, decides what v0.2 looks like.
+That list, after one small real project, decides what v0.2 looks like. If you are trying Relevo for someone else, send them that list.
 
 ## Not here yet
 
-- A command-line tool. On purpose: only after the method has been tried by hand.
-- Adapters for harnesses other than Claude Code.
+- Commands other than `init`. On purpose: only after the method has been tried.
+- A command that updates Relevo in a project that already has it.
+- Adapters that have been run in their harness, apart from Claude Code.
+
+## License
+
+MIT. See `LICENSE`.
