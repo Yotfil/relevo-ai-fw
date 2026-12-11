@@ -296,7 +296,7 @@ relevo update           bring the Relevo of the current folder up to date
 | `--local` | Keeps Relevo out of the repository. See below. |
 | `-y`, `--yes` | Asks nothing. Adds no adapter unless `--adapter` is given, and is not local unless `--local` is given. |
 | `-h`, `--help` | Shows the help. |
-| `-v`, `--version` | Shows the version. |
+| `-v`, `--version` | Shows the version of the command. Inside a project with Relevo it also shows the version of the project and says whether it is behind. |
 
 What it never does:
 
@@ -351,6 +351,17 @@ or `relevo update`, if you installed the command.
 What it replaces: the folder `.relevo/framework/`, Relevo's `AGENTS.md`, and the commands of the adapters the project already has. What it never touches: everything your project produced (`state.md`, `project/`, `design/`, `specs/`, `local.md`), your own `CLAUDE.md` or `GEMINI.md`, and an `AGENTS.md` that is the project's own.
 
 Open a new context afterwards: a context that is already open keeps the instructions it read.
+
+**Which version do I have?** There are two. The command on your machine has one, and each project has its own, written in `.relevo/framework/VERSION`. Run `relevo --version` inside a project to see both:
+
+```
+0.3.1
+
+relevo command:  0.3.1
+this project:    0.2.0
+
+This project is behind. Run "relevo update" to bring it up to date.
+```
 
 ## Trying it
 

@@ -73,7 +73,8 @@ Options for init:
 
 Other:
   -h, --help         Show this help
-  -v, --version      Show the version
+  -v, --version      Show the version of the command and, inside a project with Relevo, the
+                     version of the project, saying whether it is behind
 
 init never overwrites a file that already exists.
 
@@ -488,6 +489,32 @@ async function latestOnNpm(): Promise<string | undefined> {
   }
 }
 
+/**
+ * The version of this command and, inside a project that has Relevo, the version of that
+ * project's instructions. The first line is always the bare number, so scripts can read it.
+ */
+function printVersions(): void {
+  const own = ownVersion();
+  console.log(own);
+
+  const targetDir = process.cwd();
+  if (!existsSync(join(targetDir, ".relevo", "framework"))) return;
+
+  const versionFile = join(targetDir, VERSION_FILE);
+  const project = existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : undefined;
+  console.log(`\nrelevo command:  ${own}`);
+  console.log(`this project:    ${project ?? "earlier than 0.3.0 (no version recorded)"}`);
+  if (project === undefined || isNewer(own, project)) {
+    console.log('\nThis project is behind. Run "relevo update" to bring it up to date.');
+  } else if (isNewer(project, own)) {
+    console.log(
+      `\nThis project is newer than the command on this machine. To update the command: npm install -g ${PACKAGE}@latest`,
+    );
+  } else {
+    console.log("\nThis project is up to date with the command.");
+  }
+}
+
 interface Changes {
   added: string[];
   changed: string[];
@@ -636,7 +663,7 @@ async function main(): Promise<number> {
   const command = positionals[0];
 
   if (values.version) {
-    console.log(ownVersion());
+    printVersions();
     return 0;
   }
   if (values.help || command === undefined) {

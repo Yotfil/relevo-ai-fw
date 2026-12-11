@@ -1,6 +1,6 @@
 {
   "name": "@yotfil/relevo-ai",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Relevo: a way of building a complete application with AI, in stages, handing the work from one context to the next.",
   "type": "module",
   "bin": {
