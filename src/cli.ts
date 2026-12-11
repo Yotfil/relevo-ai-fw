@@ -619,7 +619,14 @@ async function update(): Promise<number> {
   // 3. Report.
   const total = changes.added.length + changes.changed.length + changes.removed.length;
   if (total === 0) {
-    console.log(`Relevo is up to date in this folder: version ${own}. Nothing to change.`);
+    if (before === own) {
+      console.log(`Relevo is up to date in this folder: version ${own}. Nothing to change.`);
+    } else {
+      console.log(
+        `The instructions did not change between ${before ?? "the earlier version"} and ${own}, so no file was replaced. ` +
+          `This folder is now marked as version ${own}.`,
+      );
+    }
     for (const note of notes) console.log(`\n${note}`);
     return 0;
   }
