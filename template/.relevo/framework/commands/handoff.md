@@ -33,7 +33,7 @@ When the step is finished, the next step is:
 | Review, with bugs | fix them, then close | implementer |
 | Resolve an escalation | back to implementing | implementer |
 
-The tier of each role is in `.relevo/project/models.md`. If that file is missing, the planner and the reviewer use the strong tier and the implementer uses the mid tier.
+The planner and the reviewer use the strong tier and the implementer uses the mid tier, unless `state.md` has the line `Tiers: changed`; then the tiers are in `.relevo/project/models.md`.
 
 Which concrete model that tier is for this user is in `.relevo/local.md`. The signal names it, so the user knows exactly what to open. If that file is missing, the signal gives the tier alone.
 
@@ -53,7 +53,7 @@ Do not copy what already lives in another file. Point to it by path. The memory 
 **Work on a spec** goes in `.relevo/specs/<nnn-name>/memory.md`. Create it from `.relevo/framework/templates/memory.md` if it does not exist. At the light level a spec is a single file, so the memory is the "Memory" section of its `spec.md`.
 
 - Rewrite the "Now" block so it describes the present. It is not a history.
-- Add one entry at the top of "Log" for this session.
+- Add one entry at the top of "Log" for this session. Keep the five newest entries in full and shrink each older one to a single line: the next context pays for every line it reads.
 - Update the status in the header of `spec.md` if the step changed.
 
 **Work on a stage of the project phase** goes in the result document of that stage. Update the status in its header (`draft` or `closed`). If the stage is not finished, leave a short "Open" section at the top with where the next context should continue: for a stage that runs on rounds, the number of the last question answered and the questions still open.
@@ -66,7 +66,11 @@ Update `.relevo/state.md` only if one of these changed:
 - a spec was opened or closed;
 - the "Read first" list (a new result document now exists).
 
+If a spec was added, split, reordered or dropped, make `.relevo/project/roadmap.md` say the same: it holds the route, `state.md` holds its status.
+
 Then rewrite its "Next" section in one or two lines. Keep the file to one page: it is an index that points to documents, never a copy of them.
+
+**The panel.** If `state.md` has the line `Panel: on` and you changed `state.md` or the roadmap in this step, run `relevo status` (or `npx --yes @yotfil/relevo-ai status` if that command does not exist). It rebuilds the user's page from the files. Do not open, read or edit the page yourself. If the command cannot run, say so in one line and go on.
 
 Leaving `state.md` alone the rest of the time is deliberate. It lets two contexts work on different specs at once without overwriting each other.
 

@@ -6,30 +6,7 @@ Relevo is a way of building an application with AI in stages, handing the work f
 
 You are one of those contexts. Everything you know about this project comes from its files, and everything the next context will know is what you write down before you stop. Treat the written record as the project's memory and the conversation as disposable.
 
-## Two levels of work
-
-- **The project.** Only when a project starts from nothing: Explore and Grill about the project in general, Design if it has an interface, and Architecture. These stages stay general. They do not go into concrete specs.
-- **Each spec.** In every project, new or existing. A spec is one piece of work: a feature, a bug, a change, a step of a migration. Each one has its own Explore and Grill, in detail, before it is defined, implemented and reviewed.
-
-A project that already existed before Relevo skips the first level and works spec by spec.
-
-## Where things are
-
-```
-.relevo/
-  framework/     instructions. They ship with Relevo. Never edit them for a project.
-    rules.md     this file
-    commands/    pickup.md, handoff.md
-    roles/       planner.md, implementer.md, reviewer.md
-    stages/      one file per stage and per step of the spec cycle
-    templates/   the starting shape of every result document
-  state.md       the index: where the project is and what comes next
-  project/       results defined once: product.md, architecture.md, decisions/, models.md, backlog.md
-  design/        results of the Design stage: prototypes/, tokens.md, guide.md
-  specs/         one folder per spec: spec.md, plan.md, memory.md
-```
-
-Code and tests live in the project, wherever its architecture says. They do not live in `.relevo/`.
+Everything Relevo writes for this project lives in `.relevo/`; the code and the tests live in the project, wherever its architecture says. The step you are in names every file you need. Do not go looking for others.
 
 ## Rules that hold in every step of a relay
 
@@ -51,24 +28,7 @@ Code and tests live in the project, wherever its architecture says. They do not 
 
 9. **Know when to stop.** Tell the user to run `/rv-handoff` when the step is finished, when you are blocked, or when this context is getting saturated (the conversation is long and you are starting to lose earlier details). Stopping at the right moment is part of the job.
 
-10. **Language.** The files in `framework/` are in English. Talk to the user in the user's language. Write result documents in the language recorded in `state.md`.
-
-## Levels
-
-The project has a level, and a spec may declare its own. The level sets how much control is applied.
-
-| | light | standard | strict |
-|---|---|---|---|
-| Explore and Grill of the project | one context, two moments | two contexts | two contexts |
-| Explore and Grill of a spec | one short round | the angles the spec puts in play | every angle, with Grill in a clean context |
-| Spec definition | short plan with criteria | full spec | full spec plus decision records |
-| Tests | free | acceptance tests, locked | locked, and the lock is enforced automatically |
-| Review | none | one review against the criteria | review plus an active attempt to break it |
-| Close | the implementer | the reviewer, or the implementer after fixing bugs | same as standard |
-
-Constant at every level: acceptance criteria (even three lines) and the handoff with its memory. A project that started with Relevo also has its product document.
-
-Raising a level is free. Lowering one needs the user's explicit confirmation, and it is always theirs to give.
+10. **Language.** The files in `framework/` are in English. Talk to the user in the user's language. Write result documents in the language recorded in `state.md`, but keep the headings, the table headers, the field names and the status words of the templates exactly as they are, in English. A program reads them to build the user's panel.
 
 ## Everything here is provisional
 

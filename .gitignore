@@ -5,3 +5,6 @@ dist/
 
 # Private notes of the design sessions. Stays on the author's machine.
 CLAUDE.md
+
+# A sample panel, built to look at the page while developing it.
+.preview/

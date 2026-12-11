@@ -10,23 +10,7 @@ The user may pass a target: a stage (`/rv-pickup grill`) or a spec (`/rv-pickup 
 
 Read `.relevo/state.md`.
 
-**If it does not exist, Relevo has not been used here yet.** Do this instead of step 2:
-
-- Ask whether this is a new project or one that already exists. Look at the folder first and recommend: if it already holds an application's code, it is an existing project. This is the user's decision, and it is asked only this once.
-- Ask which concrete model the user runs for each tier: the strong one, which plans, defines and reviews, and the mid one, which implements. This question is not optional and is not an offer: do not go on until both are answered. Someone with a single model gives the same one twice. Save the answer in `.relevo/local.md` (the format is in step 4).
-- Ask which level the project runs at (`light`, `standard` or `strict`; the table is in `rules.md`). Recommend one and say why in a sentence.
-- Ask which language the result documents should be written in. Recommend the language the user is writing to you in.
-- Create `.relevo/state.md` from `.relevo/framework/templates/state.md` with those answers.
-- Create `.relevo/project/models.md` and `.relevo/project/backlog.md` from their templates, unchanged.
-
-Then, depending on the first answer:
-
-- **New project.** The step to start is Explore.
-- **Existing project.** Mark the four stages of the project phase `skipped` in `state.md`: the project already has a product, a look and an architecture, and nothing is documented up front. There is no spec 000. Ask the user what they want to work on now (a bug, a feature, a change, a migration): that is the first spec, and the step to start is "Define a spec".
-
-Go on to step 3, and skip step 6: there is nothing to check yet.
-
-This is the only time pickup writes `state.md`. Afterwards only handoff does.
+**If it does not exist, Relevo has not been used here yet.** Read `.relevo/framework/commands/first-run.md` and follow it. It replaces step 2.
 
 ## 2. Find the step
 
@@ -43,21 +27,21 @@ In an existing project the stages of the project phase are `skipped`, so the wor
 
 ## 3. Find the role and the tier
 
-| Step | Stage file | Role |
-|---|---|---|
-| Explore | `stages/explore.md` | planner |
-| Grill | `stages/grill.md` | planner |
-| Design | `stages/design.md` | planner |
-| Architecture | `stages/architecture.md` | planner |
-| Define a spec | `stages/define.md` | planner |
-| Resolve an escalation | `stages/define.md` | planner |
-| Implement | `stages/implement.md` | implementer |
-| Review | `stages/review.md` | reviewer |
-| Close | `stages/close.md` | whoever finishes the last step of the spec |
+| Step | Stage file | Role | Tier |
+|---|---|---|---|
+| Explore | `stages/explore.md` | planner | strong |
+| Grill | `stages/grill.md` | planner | strong |
+| Design | `stages/design.md` | planner | strong |
+| Architecture | `stages/architecture.md` | planner | strong |
+| Define a spec | `stages/define.md` | planner | strong |
+| Resolve an escalation | `stages/escalation.md` | planner | strong |
+| Implement | `stages/implement.md` | implementer | mid |
+| Review | `stages/review.md` | reviewer | strong |
+| Close | `stages/close.md` | whoever finishes the last step of the spec | theirs |
 
 All paths are under `.relevo/framework/`. The role file is `roles/<role>.md`. Do not read them yet.
 
-The tier of each role is in `.relevo/project/models.md`. If that file is missing, the planner and the reviewer use the strong tier and the implementer uses the mid tier.
+Those tiers are the defaults. Read `.relevo/project/models.md` only if `state.md` has the line `Tiers: changed`, which means this project moved a role to another tier.
 
 ## 4. Check the model
 
@@ -92,9 +76,8 @@ At the light level, Explore and Grill run in the same context: when Explore ends
 What is written can be out of date. Before trusting it, compare it with what is actually there.
 
 - **Results against the index.** Each result document carries its status in its header. Check that it agrees with `state.md`. A stage listed as `closed` whose result is missing or still `draft` is a mismatch.
-- **For spec work**, also check the state of the repository (what has changed and is not yet saved in version control) and run the tests the spec's `memory.md` names under "How to verify". Compare the result with what the memory says. (At the light level the memory is the "Memory" section of the spec's `spec.md`.)
-
-- **The lock.** Check that no locked test, its test data or the configuration it runs with has changed since it was locked, in any spec. Do it the cheap way: ask version control what changed in the place `architecture.md` gives for locked tests since the last handoff, or use the lock mechanism the project chose. Do not reread the tests. A change the spec records under "Clarifications" was approved and is fine.
+- **For spec work**, also check the state of the repository (what has changed and is not yet saved in version control) and run the tests the spec's `memory.md` names under "How to verify". Compare the result with what the memory says. (At the light level the memory is the "Memory" section of the spec's `spec.md`.) Ask the test runner for its shortest output, a summary or the failures only: a full listing of passing tests costs the user and tells you nothing.
+- **The lock,** only when the step is "Define a spec" or "Review". Those are the two moments a changed test matters; the other steps skip this check. Check that no locked test, its test data or the configuration it runs with has changed since it was locked, in any spec. Do it the cheap way: ask version control what changed in the place `architecture.md` gives for locked tests since the last handoff, or use the lock mechanism the project chose. Do not reread the tests. A change the spec records under "Clarifications" was approved and is fine.
 
   If a locked test changed with no approval on record, say so before anything else: which test, what changed and, if version control tells you, who changed it. Someone may have changed it on purpose, in a place where Relevo is not used. The user decides: accept the change, and then record it under "Clarifications" in that spec with the date, so the test is locked again as it now stands; or not accept it. Do not restore the test yourself. It may be someone else's work.
 

@@ -1,0 +1,6 @@
+description = "Relevo. Build the page that shows the whole project at a glance."
+prompt = """
+Read `.relevo/framework/commands/status.md` and follow it exactly.
+
+Passed by the user (empty, or `off` to turn the panel off): {{args}}
+"""

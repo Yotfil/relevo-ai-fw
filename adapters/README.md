@@ -8,11 +8,11 @@ An adapter holds no rules. Each command is a few lines that point to the real in
 
 | Harness | Folder | What it adds | You type |
 |---|---|---|---|
-| Claude Code | `claude-code/` | two skills in `.claude/skills/`, and a `CLAUDE.md` that imports `AGENTS.md` | `/rv-pickup` |
-| Codex CLI | `codex/` | two skills in `.agents/skills/`, each with an `agents/openai.yaml` so only you start it | `$rv-pickup` |
-| Cursor | `cursor/` | two skills in `.cursor/skills/` | `/rv-pickup` |
-| Gemini CLI | `gemini-cli/` | two commands in `.gemini/commands/`, and a `GEMINI.md` that imports `AGENTS.md` | `/rv-pickup` |
-| Kiro | `kiro/` | two manual steering files in `.kiro/steering/` | `/rv-pickup` or `#rv-pickup` |
+| Claude Code | `claude-code/` | three skills in `.claude/skills/`, and a `CLAUDE.md` that imports `AGENTS.md` | `/rv-pickup` |
+| Codex CLI | `codex/` | three skills in `.agents/skills/`, each with an `agents/openai.yaml` so only you start it | `$rv-pickup` |
+| Cursor | `cursor/` | three skills in `.cursor/skills/` | `/rv-pickup` |
+| Gemini CLI | `gemini-cli/` | three commands in `.gemini/commands/`, and a `GEMINI.md` that imports `AGENTS.md` | `/rv-pickup` |
+| Kiro | `kiro/` | three manual steering files in `.kiro/steering/` | `/rv-pickup` or `#rv-pickup` |
 
 Codex CLI, Cursor and Kiro read `AGENTS.md` by themselves, so their adapters add no instructions file.
 
@@ -35,6 +35,6 @@ Nothing is lost. Ask the AI in plain words:
 ## Writing one for another harness
 
 1. Find out, in that harness's own documentation, how a project defines a custom command and which file it loads as project instructions.
-2. Create one command named `rv-pickup` and one named `rv-handoff`. Each only says: read the matching file in `.relevo/framework/commands/` and follow it, and passes along whatever the user typed after the command.
+2. Create three commands: `rv-pickup`, `rv-handoff` and `rv-status`. Each only says: read the matching file in `.relevo/framework/commands/` (`pickup.md`, `handoff.md`, `status.md`) and follow it, and passes along whatever the user typed after the command.
 3. If the harness does not load `AGENTS.md` by itself, add whatever file it does load, with a line that imports or points to `AGENTS.md`.
 4. Put it in a folder here, laid out so that copying the folder's contents into a project root installs it.

@@ -6,6 +6,7 @@ This project has Relevo installed: a way of building with AI in stages, handing 
 |---|---|---|
 | `/rv-pickup` | starts a relay | `.relevo/framework/commands/pickup.md` |
 | `/rv-handoff` | ends it | `.relevo/framework/commands/handoff.md` |
+| `/rv-status` | builds the page that shows the whole project at a glance | `.relevo/framework/commands/status.md` |
 
 If this harness has no such commands, the user will ask you to read and follow one of those files. That is the same thing.
 

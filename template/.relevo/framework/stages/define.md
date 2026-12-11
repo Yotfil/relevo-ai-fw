@@ -4,11 +4,11 @@ You turn one piece of work into something an implementer on a cheaper model can 
 
 Defining has three moments, in this order: **explore** the work, **grill** it, and **define** it. Explore opens: what is really going on, and what are the options. Grill closes: what is being left out. Define writes down what survived.
 
-This file also covers resolving an escalation (last section).
-
 ## Read first
 
 - `.relevo/state.md`
+- `.relevo/framework/levels.md`: what each level asks for, since you will propose one for this spec.
+- `.relevo/project/roadmap.md`: where this spec sits in the route, and what comes after it.
 - `.relevo/project/product.md`, if the project has one.
 - `.relevo/project/architecture.md`, if it exists yet.
 - The decision records in `.relevo/project/decisions/` that this spec touches. Pick them from the list in `architecture.md`; do not read them all.
@@ -34,7 +34,7 @@ Give your opinion: the options you see, which one you would take, what each one 
 
 Then settle two things with the user:
 
-- **Scope.** What the spec includes and what it leaves out. If something the user wants does not fit, it is another spec: add it to the specs table or to the backlog.
+- **Scope.** What the spec includes and what it leaves out. If something the user wants does not fit, it is another spec: add it to the roadmap or to the backlog. Look at the specs that come after this one in the roadmap, and do not define this one in a way that gets in their way.
 - **Level.** The spec inherits the project level unless it declares its own. Suggest the level you think fits and say why; the user confirms or changes it. Raising it is free. Lowering it needs the user's explicit confirmation.
 
 **Sensitive areas.** If the spec touches authentication, payments, permissions or data migrations and its level is `light`, warn the user and recommend `standard`, saying why. This is a suggestion, not a floor. If the user stays at `light`, do it, and write in the spec header: "sensitive area, light level by user decision".
@@ -63,7 +63,7 @@ Run it in rounds of questions, as your role file describes. The letter is `Q`, n
 
 **The last question.** When the frontier is empty, ask one more: "Suppose this shipped and failed within a month. What is the most likely cause?" Give your own answer as the proposal. It brings out what the angles missed.
 
-**If it does not fit.** A spec must fit in one implementer context, about ten tasks. If the work is bigger, as a migration usually is, the result of this Grill is an ordered list of specs, each one leaving the system working, each with what it depends on. Tell the user, add them to the specs table, and go on defining only the first one.
+**If it does not fit.** A spec must fit in one implementer context, about ten tasks. If the work is bigger, as a migration usually is, the result of this Grill is an ordered list of specs, each one leaving the system working, each with what it depends on. Tell the user, add them to `project/roadmap.md` in order, and go on defining only the first one.
 
 **Every gap ends somewhere.** Each gap you found becomes one of three things: an acceptance criterion with its test, an exclusion written under "Out" in the scope, or a line in `project/backlog.md`. Nothing found here stays only in the conversation.
 
@@ -120,13 +120,7 @@ From here on, nobody changes a locked test without the user's approval.
 
 ## Spec 000
 
-Only in a project that started new. The first spec is the skeleton: the thinnest thing that crosses every layer the project has, end to end, up to wherever it is delivered. It also sets up what every later spec relies on: the design tokens in the format the code consumes, the base components of the guide, the test runner, the lock, and the automatic checks.
-
-Its acceptance tests prove that the skeleton runs end to end. Since no test runner exists yet, the lock takes effect once the implementer has it working; from that moment the tests are as locked as any other.
-
-At the light level the skeleton shrinks to the minimum that runs and can be delivered, without the automatic checks.
-
-An existing project has no spec 000: its skeleton is already there.
+Only in a project that started new, its first spec is the skeleton. If you are defining spec 000, read `.relevo/framework/stages/spec-000.md` too. An existing project has no spec 000.
 
 ## Result
 
@@ -145,14 +139,3 @@ The user approved the criteria and the tests, and the tests are locked. Then tel
 ## At the light level
 
 The three moments still happen, briefly: say what you found, ask one short round, and write a short plan with criteria, even three lines. Tests are free, so nothing is locked and the approval is only of the criteria. Use a single file: `spec.md`, with the plan and the memory as sections inside it, and no `plan.md` or `memory.md`.
-
-## Resolving an escalation
-
-You are here because the implementer stopped. Read the "Open questions" of the spec's `memory.md`, and resolve that and nothing else.
-
-- **Query.** Answer the doubt, with the user if it is a decision. Write the answer under "Clarifications" in `spec.md`, so it is part of the spec from now on. Do not redo the spec.
-- **Rethink.** Change what is wrong in the spec, with the user. If a locked test has to change: propose the change, show the user the before and after, and update the lock only after they approve.
-
-If someone asks to change a locked test and the feature did not change, the test was locked wrong: it was checking how, not what. Fix it through the same approval, and note the lesson under "Relevo itself" in `project/backlog.md`.
-
-Then tell the user to run `/rv-handoff`.

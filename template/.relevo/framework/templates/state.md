@@ -11,6 +11,7 @@ and only when a stage changes status, a spec opens or closes, or the reading lis
 - Started as: <new project | existing project>
 - Level: <light | standard | strict>
 - Language of result documents: <language>
+- Panel: <off | on>
 - Updated: <date>
 
 ## Project phase
@@ -29,6 +30,8 @@ In an existing project the four stages are `skipped`: the work goes straight to 
 
 Status is one of: `pending`, `open`, `closed`. The step an open spec is in
 (defined, implementing, in review) is written in the header of its `spec.md`, not here.
+
+The route itself (milestones, the goal of each spec) is in `project/roadmap.md`. This table is its status.
 
 | Spec | Status | Level | Depends on |
 |---|---|---|---|

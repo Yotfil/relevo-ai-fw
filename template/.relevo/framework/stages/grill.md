@@ -34,7 +34,7 @@ In rounds of questions, as described in your role file. The letter is `Q`.
 2. Scope: what the first version includes and what is left out.
 3. Stack direction: what kind of thing this is (web, mobile, desktop, command line, library) and the constraints that shape it (what the user already knows, where it must run, what it must connect to). Settle the direction and the constraints only. The concrete choices belong to the Architecture stage.
 4. Whether the project has a visual interface. If it does not, the Design stage is skipped.
-5. The spec roadmap: the list of specs in order, one line each, with what each depends on. Name them and order them; do not define them. Spec 000 is always the skeleton that crosses every layer of the project. Each spec must be small enough to implement in one context; if one looks like more than about ten tasks, split it.
+5. The roadmap: the milestones, and the specs of each one in order. A milestone is something the user will be able to do with the product ("you read your first story to the end"), never a technical task. For each spec, one line with what it achieves and what it depends on. Name them and order them; do not define them. Spec 000 is always the skeleton that crosses every layer of the project. Each spec must be small enough to implement in one context; if one looks like more than about ten tasks, split it.
 
 The roadmap comes last, because it depends on everything else.
 
@@ -43,7 +43,7 @@ The roadmap comes last, because it depends on everything else.
 ## Result
 
 - `.relevo/project/product.md` with status `closed`: every section filled, "Open doubts" empty or holding only doubts parked on purpose. Fold each answer into the section it belongs to and cite its id, like "Payment is out of the first version (Q2)". Keep it to one page.
-- The spec roadmap, which the handoff writes into the specs table of `state.md`.
+- `.relevo/project/roadmap.md`, from its template, with status `confirmed` once the user approved it. Anyone should be able to read it and know what will exist, in which order. The handoff copies its specs into the table of `state.md`, where their status is kept.
 
 ## Done when
 

@@ -11,8 +11,9 @@ A way of building a complete application with AI, in stages, handing the work fr
 - [What it gives you](#what-it-gives-you)
 - [Quick start](#quick-start)
 - [The idea](#the-idea)
-- [The two commands](#the-two-commands)
+- [The commands](#the-commands)
 - [A project from start to finish](#a-project-from-start-to-finish)
+- [The roadmap and the panel](#the-roadmap-and-the-panel)
 - [Levels](#levels)
 - [Models](#models)
 - [Locked tests](#locked-tests)
@@ -24,7 +25,7 @@ A way of building a complete application with AI, in stages, handing the work fr
 
 ## What it gives you
 
-- **A global roadmap.** The product is closed first, then split into small specs.
+- **A global roadmap.** The product is closed first, then split into milestones and small specs. One file holds the route, and one page shows you the whole project at a glance.
 - **A handoff that keeps the thread.** Two commands move the work between contexts and models without losing what was decided.
 - **The right model for each job.** Planning and review on your strongest model, implementation on a cheaper one.
 - **A design stage with strict criteria.** Usability, accessibility and the reason to come back are settled before the first screen is built.
@@ -84,7 +85,7 @@ You switch context and model by hand. Relevo has no orchestrator and runs no age
 
 **It runs only when you ask.** Installing Relevo does not change how your AI tool behaves in the project. Open it to ask a question or to look something up and it works as always: no pickup, no questions about models. Relevo starts when you run `/rv-pickup` and ends at the handoff. The only thing it leaves on at all times is one line in `AGENTS.md`: do not change a locked test.
 
-## The two commands
+## The commands
 
 ### `/rv-pickup`: the way in
 
@@ -136,7 +137,7 @@ Relevo works at two levels.
 | Stage | What happens | What it leaves |
 |---|---|---|
 | Explore | You bring the idea. The AI researches, gives its opinion and proposes alternatives. It ends when you say the idea is stable. | a product draft |
-| Grill | The AI questions the draft in rounds until nothing is left to guesswork. It can sharpen the idea, not change it. | the product closed (one page), and the list of specs |
+| Grill | The AI questions the draft in rounds until nothing is left to guesswork. It can sharpen the idea, not change it. | the product closed (one page), and the roadmap: milestones and their specs |
 | Design | A short brief, three clearly different directions as disposable prototypes, one chosen and refined. Skipped if the project has no visual interface. | design tokens and a usage guide |
 | Architecture | Only the decisions that would be expensive to change later, and the technical choices Relevo leaves to each project. | a map of the system and its decision records |
 
@@ -213,6 +214,33 @@ Every gap found in Grill ends in one of three places: a criterion with its test,
 
 **Two things at once.** Each spec has its own memory, so one context can implement a spec while another defines the next.
 
+## The roadmap and the panel
+
+Two things show the whole project, one for the AI and one for you.
+
+**The roadmap, for the AI.** `.relevo/project/roadmap.md` holds the route: the milestones, each written as something you will be able to do with the product, and under each one its specs in order, with one line on what it achieves and what it depends on. Grill writes it in a new project and you confirm it. In an existing project it starts empty and grows with each spec. The planner reads it before defining a spec, so that one spec does not get in the way of the ones that follow.
+
+**The panel, for you.** One page, `.relevo/status.html`, that opens in any browser:
+
+- where the project is and what comes next;
+- what is waiting for you: open questions, review findings with no outcome;
+- the roadmap: every milestone and spec with its status, and which specs can start now;
+- each spec: what it achieves, tasks done, what was decided along the way, what is still open;
+- decisions taken and what is under discussion;
+- what was set aside: pending ideas and debt.
+
+It shows only what the project's files say. There are no scores, no traffic lights and no estimates, because a program builds it and a program cannot have an opinion. If the page looks wrong, a file is wrong or out of date.
+
+Turn it on once with `/rv-status`. From then on `/rv-handoff` rebuilds it each time a stage or a spec changes status. You can also rebuild it yourself at any time, with no AI at all:
+
+```
+relevo status --open
+```
+
+**It costs almost nothing.** The AI does not write the page and never reads it: it runs one command. The page is in your language; the status words (`pending`, `open`, `closed`) stay as the files have them, and the page explains each one at the bottom.
+
+For the program to read them, the headings, table headers and status words of Relevo's documents stay in English. What you write under them is in your language.
+
 ## Levels
 
 | | light | standard | strict |
@@ -267,9 +295,10 @@ AGENTS.md          a short notice: Relevo runs only when asked, and locked tests
     stages/        explore, grill, design, architecture, define, implement, review, close
     templates/     the starting shape of every document below
   state.md         the index: where the project is and what comes next
-  project/         product.md, architecture.md, decisions/, models.md, backlog.md
+  project/         product.md, roadmap.md, architecture.md, decisions/, models.md, backlog.md
   design/          prototypes/, tokens.md, guide.md
   specs/           one folder per spec: spec.md, plan.md, memory.md
+  status.html      the panel, built by "relevo status"
   local.md         which concrete model each tier is, for you. Never shared.
 ```
 
@@ -284,9 +313,10 @@ Relevo names no technology. Formats, tools, the folder layout of your code and t
 ```
 relevo init [options]   add Relevo to the current folder
 relevo update           bring the Relevo of the current folder up to date
+relevo status [--open]  build the page that shows the whole project at a glance
 ```
 
-`update` is described under [Updating](#updating). The rest of this section is about `init`.
+`update` is described under [Updating](#updating) and `status` under [The roadmap and the panel](#the-roadmap-and-the-panel). The rest of this section is about `init`.
 
 `init` adds Relevo to the current folder. It copies the framework, asks which harness adapters to add, and tells you what to type next.
 
@@ -375,7 +405,7 @@ That list, after one small real project, decides what v0.2 looks like. If you ar
 
 ## Not here yet
 
-- Commands other than `init` and `update`. On purpose: only after the method has been tried.
+- Commands other than `init`, `update` and `status`. On purpose: only after the method has been tried.
 - Adapters that have been run in their harness, apart from Claude Code.
 
 ## License

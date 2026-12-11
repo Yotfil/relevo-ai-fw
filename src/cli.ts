@@ -15,6 +15,7 @@ import { emitKeypressEvents } from "node:readline";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs, styleText } from "node:util";
+import { buildPanel } from "./status.js";
 
 /** Root of the installed package: this file is <root>/dist/cli.js. */
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -62,6 +63,7 @@ const HELP = `Relevo: build an application with AI, in stages, handing the work 
 Usage:
   relevo init [options]   Add Relevo to the current folder
   relevo update           Bring the Relevo of the current folder up to date
+  relevo status [--open]  Build the page that shows the whole project at a glance
 
 Options for init:
   --adapter <names>  Harness adapters to add, separated by commas: ${listAdapters().join(", ")}, or ${NO_ADAPTER}.
@@ -81,7 +83,10 @@ init never overwrites a file that already exists.
 update replaces Relevo's own instructions (.relevo/framework/, its AGENTS.md and the commands of
 the adapters already installed) with the newest version, downloading it from npm when this machine
 has an older one. It never touches what the project produced: state.md, project/, design/, specs/
-and local.md.`;
+and local.md.
+
+status reads the project's files in .relevo/ and writes .relevo/status.html. It shows only what
+those files say. --open also opens the page in the browser.`;
 
 /** The user left with Ctrl+C. */
 class Cancelled extends Error {}
@@ -647,6 +652,43 @@ async function update(): Promise<number> {
   return 0;
 }
 
+function status(open: boolean): number {
+  const targetDir = process.cwd();
+  if (!existsSync(join(targetDir, ".relevo", "state.md"))) {
+    console.error(
+      existsSync(join(targetDir, ".relevo"))
+        ? "This project has no .relevo/state.md yet. Run /rv-pickup in your AI tool first: it creates it."
+        : 'Relevo is not installed in this folder. Run "relevo init" first.',
+    );
+    return 1;
+  }
+  const { file, panel } = buildPanel(targetDir, join(packageRoot, "assets", "panel.html"));
+  const closed = panel.specs.filter((spec) => spec.status === "closed").length;
+  console.log(`Panel written: ${file}`);
+  console.log(
+    `${panel.specs.length} spec${panel.specs.length === 1 ? "" : "s"} (${closed} closed), ` +
+      `${panel.milestones.length} milestone${panel.milestones.length === 1 ? "" : "s"}, ` +
+      `${panel.decisions.length} decision${panel.decisions.length === 1 ? "" : "s"}.`,
+  );
+  if (panel.warnings.length > 0) {
+    console.log("\nCould not read everything:");
+    const sentences: Record<string, string> = {
+      noStages: 'state.md: the table under "Project phase" could not be read.',
+      notInState: "is in the roadmap but not in the table of state.md, so it shows as pending.",
+      notInRoadmap: "is in state.md but not in the roadmap.",
+    };
+    for (const warning of panel.warnings) console.log(`  ${`${warning.id} ${sentences[warning.code] ?? warning.code}`.trim()}`);
+  }
+  if (open) {
+    const opener = process.platform === "darwin" ? "open" : process.platform === "win32" ? "cmd" : "xdg-open";
+    const args = process.platform === "win32" ? ["/c", "start", "", file] : [file];
+    spawnSync(opener, args, { stdio: "ignore" });
+  } else {
+    console.log("\nOpen it in a browser, or run this again with --open.");
+  }
+  return 0;
+}
+
 async function main(): Promise<number> {
   let parsed;
   try {
@@ -656,6 +698,7 @@ async function main(): Promise<number> {
         adapter: { type: "string" },
         yes: { type: "boolean", short: "y", default: false },
         local: { type: "boolean", default: false },
+        open: { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
         version: { type: "boolean", short: "v", default: false },
       },
@@ -677,11 +720,12 @@ async function main(): Promise<number> {
     console.log(HELP);
     return 0;
   }
-  if ((command !== "init" && command !== "update") || positionals.length > 1) {
-    console.error(`Unknown command "${positionals.join(" ")}". The commands are "init" and "update".`);
+  if (!["init", "update", "status"].includes(command) || positionals.length > 1) {
+    console.error(`Unknown command "${positionals.join(" ")}". The commands are "init", "update" and "status".`);
     return 1;
   }
   if (command === "update") return update();
+  if (command === "status") return status(values.open);
 
   try {
     return await init({ adapter: values.adapter, yes: values.yes, local: values.local });
