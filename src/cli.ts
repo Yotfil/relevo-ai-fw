@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   appendFileSync,
   copyFileSync,
@@ -7,6 +7,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -21,6 +22,9 @@ const templateDir = join(packageRoot, "template");
 const adaptersDir = join(packageRoot, "adapters");
 
 const NO_ADAPTER = "none";
+const PACKAGE = "@yotfil/relevo-ai";
+/** Inside a project, the file that says which version of Relevo its instructions come from. */
+const VERSION_FILE = join(".relevo", "framework", "VERSION");
 const EXCLUDE_HEADER = "# Relevo, kept on this machine only (relevo init --local)";
 
 interface AdapterInfo {
@@ -57,6 +61,7 @@ const HELP = `Relevo: build an application with AI, in stages, handing the work 
 
 Usage:
   relevo init [options]   Add Relevo to the current folder
+  relevo update           Bring the Relevo of the current folder up to date
 
 Options for init:
   --adapter <names>  Harness adapters to add, separated by commas: ${listAdapters().join(", ")}, or ${NO_ADAPTER}.
@@ -70,7 +75,12 @@ Other:
   -h, --help         Show this help
   -v, --version      Show the version
 
-init never overwrites a file that already exists.`;
+init never overwrites a file that already exists.
+
+update replaces Relevo's own instructions (.relevo/framework/, its AGENTS.md and the commands of
+the adapters already installed) with the newest version, downloading it from npm when this machine
+has an older one. It never touches what the project produced: state.md, project/, design/, specs/
+and local.md.`;
 
 /** The user left with Ctrl+C. */
 class Cancelled extends Error {}
@@ -411,6 +421,7 @@ async function init(options: { adapter?: string; yes: boolean; local: boolean })
     );
   }
   for (const name of adapters) copyMissing(join(adaptersDir, name), targetDir, result);
+  if (!existsSync(join(targetDir, VERSION_FILE))) writeFileSync(join(targetDir, VERSION_FILE), `${ownVersion()}\n`);
   for (const { file, importLine } of importsToAdd) appendImport(join(targetDir, file), importLine);
   // An existing instructions file has its own note above; it is not just "skipped".
   result.skipped = result.skipped.filter((file) => !existingInstructions.has(file));
@@ -447,6 +458,161 @@ async function init(options: { adapter?: string; yes: boolean; local: boolean })
   return 0;
 }
 
+function ownVersion(): string {
+  const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")) as { version: string };
+  return manifest.version;
+}
+
+/** True when version `a` is newer than `b`. Both are plain "1.2.3" numbers. */
+function isNewer(a: string, b: string): boolean {
+  const left = a.split(".").map(Number);
+  const right = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference !== 0) return difference > 0;
+  }
+  return false;
+}
+
+/** The newest version published on npm, or nothing when npm cannot be reached. */
+async function latestOnNpm(): Promise<string | undefined> {
+  try {
+    const response = await fetch(`https://registry.npmjs.org/${PACKAGE}/latest`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return undefined;
+    const body = (await response.json()) as { version?: string };
+    return body.version;
+  } catch {
+    return undefined;
+  }
+}
+
+interface Changes {
+  added: string[];
+  changed: string[];
+  removed: string[];
+}
+
+/** Makes `file` in the project equal to the one that ships with this version. */
+function bringUpToDate(sourceDir: string, targetDir: string, file: string, changes: Changes): void {
+  const source = join(sourceDir, file);
+  const target = join(targetDir, file);
+  const wanted = existsSync(source)
+    ? readFileSync(source)
+    : Buffer.from(bundledUnder(sourceDir).get(file) ?? "");
+  if (!existsSync(target)) {
+    changes.added.push(file);
+  } else if (readFileSync(target).equals(wanted)) {
+    return;
+  } else {
+    changes.changed.push(file);
+  }
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, wanted);
+}
+
+async function update(): Promise<number> {
+  const targetDir = process.cwd();
+  const frameworkDir = join(targetDir, ".relevo", "framework");
+  if (!existsSync(frameworkDir)) {
+    console.error('Relevo is not installed in this folder. Run "relevo init" first.');
+    return 1;
+  }
+
+  // 1. Is there a newer Relevo than the one on this machine? Then let that one do the update.
+  const own = ownVersion();
+  if (process.env.RELEVO_UPDATING !== "1") {
+    const latest = await latestOnNpm();
+    if (latest === undefined) {
+      console.log(`Could not reach npm to look for a newer version. Using ${own}, the one on this machine.\n`);
+    } else if (isNewer(latest, own)) {
+      console.log(`Relevo ${latest} is available; this machine has ${own}. Downloading it...\n`);
+      const child = spawnSync("npx", ["--yes", `${PACKAGE}@${latest}`, "update"], {
+        cwd: targetDir,
+        stdio: "inherit",
+        env: { ...process.env, RELEVO_UPDATING: "1" },
+        shell: process.platform === "win32",
+      });
+      if (child.status === 0) {
+        console.log(
+          `\nThe relevo command on this machine is still ${own}. To update it too: npm install -g ${PACKAGE}@latest`,
+        );
+        return 0;
+      }
+      console.log(`\nCould not run Relevo ${latest}. Using ${own}, the one on this machine.\n`);
+    }
+  }
+
+  // 2. Replace Relevo's own files. Nothing the project produced is among them.
+  const versionFile = join(targetDir, VERSION_FILE);
+  const before = existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : undefined;
+  const changes: Changes = { added: [], changed: [], removed: [] };
+  const notes: string[] = [];
+
+  const frameworkPrefix = join(".relevo", "framework") + sep;
+  const shipped = installableFiles(templateDir);
+  const frameworkFiles = shipped.filter((file) => file.startsWith(frameworkPrefix));
+  for (const file of frameworkFiles) bringUpToDate(templateDir, targetDir, file, changes);
+  for (const file of listFiles(frameworkDir)) {
+    const relativeFile = join(".relevo", "framework", file);
+    if (relativeFile === VERSION_FILE || frameworkFiles.includes(relativeFile)) continue;
+    rmSync(join(targetDir, relativeFile));
+    changes.removed.push(relativeFile);
+  }
+
+  // Files of .relevo/ outside framework/ that ship with Relevo (its .gitignore): only if missing.
+  for (const file of shipped) {
+    if (file === "AGENTS.md" || file.startsWith(frameworkPrefix)) continue;
+    if (!existsSync(join(targetDir, file))) bringUpToDate(templateDir, targetDir, file, changes);
+  }
+
+  // AGENTS.md: only when it is Relevo's. One that belongs to the project is left alone.
+  const agentsFile = join(targetDir, "AGENTS.md");
+  if (existsSync(agentsFile)) {
+    const firstLine = readFileSync(agentsFile, "utf8").split(/\r?\n/, 1)[0]?.trim();
+    if (firstLine === "# Relevo") bringUpToDate(templateDir, targetDir, "AGENTS.md", changes);
+    else notes.push("AGENTS.md is the project's own, not Relevo's, and was left as it is.");
+  }
+
+  // Adapters: only the ones this project already has, and only their commands.
+  const updatedAdapters: string[] = [];
+  for (const name of listAdapters()) {
+    const adapterDir = join(adaptersDir, name);
+    const commands = installableFiles(adapterDir).filter((file) =>
+      file.split(sep).some((part) => part.startsWith("rv-")),
+    );
+    if (!commands.some((file) => existsSync(join(targetDir, file)))) continue;
+    updatedAdapters.push(name);
+    for (const file of commands) bringUpToDate(adapterDir, targetDir, file, changes);
+  }
+
+  writeFileSync(versionFile, `${own}\n`);
+
+  // 3. Report.
+  const total = changes.added.length + changes.changed.length + changes.removed.length;
+  if (total === 0) {
+    console.log(`Relevo is up to date in this folder: version ${own}. Nothing to change.`);
+    for (const note of notes) console.log(`\n${note}`);
+    return 0;
+  }
+
+  console.log(`Updated Relevo in ${targetDir}: ${before ?? "an earlier version"} -> ${own}`);
+  const list = (title: string, files: string[]): void => {
+    if (files.length === 0) return;
+    console.log(`\n${title} (${files.length}):`);
+    for (const file of files) console.log(`  ${file}`);
+  };
+  list("Changed", changes.changed);
+  list("Added", changes.added);
+  list("Removed", changes.removed);
+  if (updatedAdapters.length > 0) console.log(`\nAdapters checked: ${updatedAdapters.map(labelOf).join(", ")}.`);
+  for (const note of notes) console.log(`\n${note}`);
+  console.log("\nWhat the project produced (state.md, project/, design/, specs/, local.md) was not touched.");
+  console.log("Open a new context for the new instructions to take effect.");
+  return 0;
+}
+
 async function main(): Promise<number> {
   let parsed;
   try {
@@ -470,20 +636,18 @@ async function main(): Promise<number> {
   const command = positionals[0];
 
   if (values.version) {
-    const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")) as {
-      version: string;
-    };
-    console.log(manifest.version);
+    console.log(ownVersion());
     return 0;
   }
   if (values.help || command === undefined) {
     console.log(HELP);
     return 0;
   }
-  if (command !== "init" || positionals.length > 1) {
-    console.error(`Unknown command "${positionals.join(" ")}". The only command is "init".`);
+  if ((command !== "init" && command !== "update") || positionals.length > 1) {
+    console.error(`Unknown command "${positionals.join(" ")}". The commands are "init" and "update".`);
     return 1;
   }
+  if (command === "update") return update();
 
   try {
     return await init({ adapter: values.adapter, yes: values.yes, local: values.local });

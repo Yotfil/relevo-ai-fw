@@ -282,10 +282,13 @@ Relevo names no technology. Formats, tools, the folder layout of your code and t
 ## The `relevo` command
 
 ```
-relevo init [options]
+relevo init [options]   add Relevo to the current folder
+relevo update           bring the Relevo of the current folder up to date
 ```
 
-Adds Relevo to the current folder. It copies the framework, asks which harness adapters to add, and tells you what to type next.
+`update` is described under [Updating](#updating). The rest of this section is about `init`.
+
+`init` adds Relevo to the current folder. It copies the framework, asks which harness adapters to add, and tells you what to type next.
 
 | Option | What it does |
 |---|---|
@@ -333,9 +336,21 @@ And make sure the harness reads `AGENTS.md` at the start of a context.
 
 ## Updating
 
-To update Relevo in a project that already has it, replace two things with the ones from the newer version: the folder `.relevo/framework/` and the file `AGENTS.md`. Nothing your project produced lives there, so nothing of yours is lost.
+In a project that already has Relevo:
 
-`relevo init` does not do this, because it never overwrites. The simplest way today is to run `npx @yotfil/relevo-ai@latest init` in an empty folder and copy those two from it.
+```
+npx @yotfil/relevo-ai@latest update
+```
+
+or `relevo update`, if you installed the command.
+
+- If a newer version of Relevo exists than the one on your machine, it downloads it and uses it.
+- If the project is behind, it replaces Relevo's own files and lists what changed.
+- If there is nothing to do, it says the project is up to date.
+
+What it replaces: the folder `.relevo/framework/`, Relevo's `AGENTS.md`, and the commands of the adapters the project already has. What it never touches: everything your project produced (`state.md`, `project/`, `design/`, `specs/`, `local.md`), your own `CLAUDE.md` or `GEMINI.md`, and an `AGENTS.md` that is the project's own.
+
+Open a new context afterwards: a context that is already open keeps the instructions it read.
 
 ## Trying it
 
@@ -349,8 +364,7 @@ That list, after one small real project, decides what v0.2 looks like. If you ar
 
 ## Not here yet
 
-- Commands other than `init`. On purpose: only after the method has been tried.
-- A command that updates Relevo in a project that already has it.
+- Commands other than `init` and `update`. On purpose: only after the method has been tried.
 - Adapters that have been run in their harness, apart from Claude Code.
 
 ## License
