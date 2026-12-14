@@ -21,6 +21,8 @@ There is no review at the light level. If the spec is `light`, this step does no
 
 2. **Check the lock.** Confirm that no locked test, test data or test configuration changed since the tests were locked. If one did, tell the user at once.
 
+   **Check the tests against the spec.** The implementer wrote them from the spec's descriptions. Read each one: it proves what the spec says it proves, it goes through the contract, and it would fail if the behavior were missing. A test that is weaker than its description, or shaped around how the code happens to work, is a finding. Fixing it changes a locked test, so it needs the user's approval.
+
 3. **Check what must not change.** Go through that section of the spec: each item still holds, and its test passes. A behavior that changed and was listed there is a bug.
 
 4. **Check each criterion.** Go through the acceptance criteria one by one, against the code. Check the letter, and then the intent: code can satisfy the wording of a criterion and still miss what it was for.
@@ -29,7 +31,7 @@ There is no review at the light level. If the spec is `light`, this step does no
 
 6. **Try to break it** (strict level only). Edge cases, invalid input, intermediate states, things done in an unexpected order, two things at once. For each failure you find, write a test that proves it. These are free tests until the user decides otherwise.
 
-7. **Write your findings, then read the Log.** Record what you found in "Review findings" in `memory.md`. Only then read the "Log", and check the decisions the implementer took alone. One that affects other parts of the system or is hard to undo should have been escalated: that is a finding too.
+7. **Write your findings, then read the Log.** Record what you found in "Review findings" in `memory.md`. Only then read the "Log", and check the decisions the implementer took alone. One that affects other parts of the system or is hard to undo should have gone to the user: that is a finding too.
 
 ## Findings
 

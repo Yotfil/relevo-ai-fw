@@ -75,8 +75,8 @@ An AI context forgets everything when it ends, gets worse as it fills up, and co
 
 | Role | Tier | Does |
 |---|---|---|
-| Planner | strong | explores the idea, closes the product, designs, decides the architecture, defines each spec and its tests |
-| Implementer | mid | writes the code until the tests pass |
+| Planner | strong | explores the idea, closes the product, designs, decides the architecture, defines each spec and what its tests must prove |
+| Implementer | mid | writes the tests the spec describes, then the code until they pass |
 | Reviewer | strong | checks the result in a clean context, without the implementer's assumptions |
 
 The strong model is used where a mistake is expensive (deciding what to build and checking that it was built). The cheaper model does the bulk of the work, inside limits the strong one set.
@@ -111,10 +111,10 @@ Run it when the AI tells you the step is finished, when it is blocked, when the 
 
 ```
 ── RELEVO ──────────────────────────────
-Reason:  the spec is defined and its tests are approved
+Reason:  the spec is defined and you approved its criteria
 From:    planner
 To:      implementer · mid tier · <your model for that tier>
-Next:    implement task 1 of spec 003
+Next:    write the acceptance tests of spec 003
 Start:   open a new context on that model and run /rv-pickup spec 3
 ────────────────────────────────────────
 ```
@@ -169,9 +169,11 @@ A spec is one piece of work that fits in one implementer context: a feature, a b
 
 ```
 /rv-pickup  [strong]  Explore, grill and define the spec.
-                      You approve the acceptance tests, and they are locked.
+                      You approve the criteria and what each test must prove.
 /rv-handoff
-/rv-pickup  [mid]     Implement until the locked tests pass.
+/rv-pickup  [mid]     Write the acceptance tests. You approve them, and they are locked.
+                      Implement until the locked tests pass.
+                        a doubt  -> it asks you right there and goes on
 /rv-handoff
 /rv-pickup  [strong]  Review, one round, reading only the spec and what changed.
                         no bugs  -> the reviewer closes the spec right there
@@ -179,7 +181,7 @@ A spec is one piece of work that fits in one implementer context: a feature, a b
 /rv-handoff
 ```
 
-Two strong-model contexts per spec: one to define, one to review.
+Two strong-model contexts per spec: one to define, one to review. The strong model decides and checks; everything that is mostly typing, the tests included, is done by the cheaper one.
 
 **Defining a spec has three moments.**
 
@@ -196,17 +198,19 @@ Two strong-model contexts per spec: one to define, one to review.
    - for a migration: the order of the changes, and the way back.
 
    It ends with one more question: "Suppose this shipped and failed within a month. What is the most likely cause?"
-3. **Define.** What survived is written down: criteria, the contract, the plan and the acceptance tests.
+3. **Define.** What survived is written down, once: the criteria, the contract, the plan, each acceptance test described in plain words, and a reading list of the code this work touches, so the implementer does not explore it again.
+
+Defining is built to stop few times: scope and level are the first questions of the first round, and the last question, the criteria and the tests are put to you in one closing message.
 
 Every gap found in Grill ends in one of three places: a criterion with its test, an exclusion written in the spec, or the backlog. None stays only in the conversation.
 
-**What must not change.** In code that already existed, the spec lists the behavior it must leave exactly as it is, each with a test that proves it. If no such test exists, one is written that pins the present behavior before anything is touched.
+**What must not change.** In code that already existed, the spec lists the behavior it must leave exactly as it is, each with a test that proves it. If no such test exists, the implementer writes one that pins the present behavior before anything is touched.
 
 **A fix for a bug** therefore carries three kinds of test: one that reproduces the bug and fails today, one for each other place the same pattern was found, and the ones that prove nothing else changed.
 
 **Work that is too big gets split.** If the Grill finds that the work does not fit in one spec, as a migration of the architecture usually does not, its result is an ordered list of specs, each one leaving the system working.
 
-**When the implementer is blocked.** It stops instead of guessing when a criterion can be read two ways, an architecture decision is missing, it would have to touch something out of scope, it failed twice at the same thing, or the spec contradicts the code. You hand off, a strong-model context resolves only that doubt and writes it down, and you hand back.
+**When the implementer is blocked.** It stops instead of guessing when a criterion can be read two ways, an architecture decision is missing, it would have to touch something out of scope, it failed twice at the same thing, or the spec contradicts the code. A single doubt it asks you directly, with the options and its recommendation, writes your answer into the spec and goes on: opening another context for one answer costs more than the answer. When the spec itself is wrong, or you want the planner's view, you hand off, a strong-model context resolves only that and writes it down, and you hand back.
 
 **What the review does.** The reviewer reads the spec and the code, never the implementer's conversation, so it does not inherit its assumptions. A finding that breaks an acceptance criterion is a bug and goes back to the implementer. A case the spec does not cover is your call: a new locked test, or the backlog.
 
@@ -275,9 +279,9 @@ At the standard and strict levels, a spec's acceptance tests are written before 
 
 A test is locked only if it maps to an acceptance criterion, goes through the public interface, verifies an outcome rather than an internal step, and gives the same result every time. Everything else (the implementer's own unit tests, snapshots, checks of internals) stays free.
 
-**Who locks them.** The planner writes them while defining the spec and shows you, in plain words, what each one proves. They are locked when you approve them.
+**Who writes them and who locks them.** The planner decides what each test must prove and describes it in the spec, in plain words; you approve that. The implementer writes the tests from those descriptions before any other code, runs them, and shows you each one. They are locked when you approve them. The reviewer then checks each test against its description, so a test made easier to pass is caught.
 
-If a locked test looks wrong, the implementer stops and escalates: the planner proposes the change and you approve it. The feature may really have changed, and then the test deserves to change. What may not happen is a test changing quietly.
+If a locked test looks wrong, the implementer stops and hands the spec back: the planner proposes the change and you approve it. The feature may really have changed, and then the test deserves to change. What may not happen is a test changing quietly.
 
 **If a locked test is changed somewhere else,** by hand or by a tool that does not use Relevo, the next `/rv-pickup` notices: it checks the lock on its way in and tells you before anything else which test changed and who changed it. You decide whether to accept the change, and then the test is locked again as it now stands, or not. Relevo does not put the test back by itself: it may be someone else's work.
 
@@ -398,7 +402,8 @@ This project is behind. Run "relevo update" to bring it up to date.
 This version exists to be tried and corrected. While you use it:
 
 - When a rule gets in the way, is unclear, or is missing, the AI notes it under "Relevo itself" in `.relevo/project/backlog.md`. Add your own notes there too.
-- Watch for the two failure modes of escalation: the implementer stopping too often, and the implementer guessing when it should have stopped.
+- Watch for the two failure modes of a doubt: the implementer stopping too often, and the implementer guessing when it should have stopped.
+- Watch the tests the implementer writes: whether they prove what the spec describes, or something easier.
 - Watch which lines of the stage files never produce a useful question. They are candidates to delete.
 
 That list, after one small real project, decides what v0.2 looks like. If you are trying Relevo for someone else, send them that list.

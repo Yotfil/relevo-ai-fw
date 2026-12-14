@@ -3,6 +3,7 @@
 <!--
 The tasks of the spec, in the order to do them. Written by the planner, ticked by the implementer.
 Each task is small and names the criterion it serves. Past about ten tasks, split the spec.
+Writing the acceptance tests is not listed: the implementer always does it first.
 -->
 
 ## Tasks

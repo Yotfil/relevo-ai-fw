@@ -4,6 +4,8 @@ You turn one piece of work into something an implementer on a cheaper model can 
 
 Defining has three moments, in this order: **explore** the work, **grill** it, and **define** it. Explore opens: what is really going on, and what are the options. Grill closes: what is being left out. Define writes down what survived.
 
+You decide what the tests must prove. You do not write them: the implementer does, from what you describe.
+
 ## Read first
 
 - `.relevo/state.md`
@@ -28,11 +30,13 @@ Then find out what is really there. Facts are yours to find:
 - **For a feature or a change:** find how the nearest existing thing is built, so the new work follows what is already there.
 - **For a migration:** find what depends on what is being replaced.
 
+**Keep a reading list as you go:** for each place this work touches, the file, the function or section inside it, and why it matters. It goes into the spec under "What was found" and is all the implementer reads before starting, so it does not explore again. Name functions and sections, never line numbers: lines move.
+
 Give your opinion: the options you see, which one you would take, what each one risks. Here your opinion may move what the user asked for.
 
-**If `architecture.md` does not exist yet** (the first spec of an existing project), create it from its template now, with only what this spec needs and what you verified yourself: how to run the project and its tests, and where code and tests live. Do not document the rest of the system. If the spec is `standard` or `strict`, also settle with the user where locked tests are kept and how the lock is recorded, and write it there. Propose the simplest thing the project's own tools already allow.
+**If `architecture.md` does not exist yet** (the first spec of an existing project), create it from its template now, with only what this spec needs and what you verified yourself: how to run the project and its tests, and where code and tests live. Do not document the rest of the system. If the spec is `standard` or `strict`, where locked tests are kept and how the lock is recorded is also the user's to settle: ask it in the first round, proposing the simplest thing the project's own tools already allow, and write the answer there.
 
-Then settle two things with the user:
+Two things are settled with the user. Do not stop for them here: they are the first questions of the first round of Grill.
 
 - **Scope.** What the spec includes and what it leaves out. If something the user wants does not fit, it is another spec: add it to the roadmap or to the backlog. Look at the specs that come after this one in the roadmap, and do not define this one in a way that gets in their way.
 - **Level.** The spec inherits the project level unless it declares its own. Suggest the level you think fits and say why; the user confirms or changes it. Raising it is free. Lowering it needs the user's explicit confirmation.
@@ -61,7 +65,9 @@ Run it in rounds of questions, as your role file describes. The letter is `Q`, n
 
 **What must not change.** In code that already exists, list the behavior this spec must leave exactly as it is. Each item needs a test that proves it: one that already exists, or one written now that pins the present behavior, before anything is touched.
 
-**The last question.** When the frontier is empty, ask one more: "Suppose this shipped and failed within a month. What is the most likely cause?" Give your own answer as the proposal. It brings out what the angles missed.
+**Few stops, one write.** Ask the whole frontier in each round, starting with scope and level, and aim to finish in two rounds at `standard`. Do not write `spec.md` after each round: write it once, in step 3. Only a handoff before the rounds end writes earlier: what is settled, with status `draft`, and the questions still open.
+
+**The last question.** "Suppose this shipped and failed within a month. What is the most likely cause?" Give your own answer as the proposal. It brings out what the angles missed. Ask it inside the closing message of step 3, not as a round of its own.
 
 **If it does not fit.** A spec must fit in one implementer context, about ten tasks. If the work is bigger, as a migration usually is, the result of this Grill is an ordered list of specs, each one leaving the system working, each with what it depends on. Tell the user, add them to `project/roadmap.md` in order, and go on defining only the first one.
 
@@ -75,7 +81,7 @@ Run it in rounds of questions, as your role file describes. The letter is `Q`, n
 | `standard` | every angle the spec puts in play |
 | `strict` | every angle; for each one you leave out, say why it does not apply. Grill runs in a clean context (see below) |
 
-Grill is done when the frontier is empty, every gap has ended somewhere, and the user confirmed.
+Grill is done when the frontier is empty and every gap has ended somewhere. The user confirms in the closing message of step 3.
 
 **At the strict level,** Grill starts clean, so that it does not inherit the assumptions of the exploration. When Explore ends, write what it found into `spec.md` with status `draft`, show it to the user, and tell them to run `/rv-handoff`. The next planner context reads only that draft and starts here.
 
@@ -83,7 +89,7 @@ Grill is done when the frontier is empty, every gap has ended somewhere, and the
 
 ### Acceptance criteria
 
-Write what must be true when the spec is done, as behavior someone can observe. Number them. Each one must be checkable: if you cannot imagine the test, the criterion is not finished.
+What must be true when the spec is done, as behavior someone can observe. Number them. Each one must be checkable: if you cannot imagine the test, the criterion is not finished.
 
 Include the criteria that came out of Grill. For a bug, the first criterion is that the reported failure no longer happens, and each place the same pattern was found has its own.
 
@@ -91,32 +97,28 @@ Include the criteria that came out of Grill. For a bug, the first criterion is t
 
 Define the public interface through which the behavior is reached: what goes in, what comes out, what happens on error. The contract comes before the tests, because the tests go through it. If the contract has to change while implementing, that is a rethink, never a patch to a test.
 
-### Plan
+### Acceptance tests, described
 
-List the tasks, in order, each small and each tied to the criterion it serves.
+Do not write test code. For each criterion, and for each item of "What must not change", describe at least one test in plain words: what goes in, what is done through the contract, and what must come out, exact enough that two people would write the same test. For something that must not change, name the test that already proves it, if one exists. For a bug, the first test reproduces it and fails today.
 
-### Acceptance tests
-
-Write the tests, as real test code, in the place `architecture.md` gives for locked tests. At least one per criterion, and one per item of "What must not change".
-
-Lock the *what*, not the *how*. For each test ask: "if the implementation were rewritten without changing the behavior, must this test still pass?" If yes, it can be locked.
-
-A test is locked only if it meets all four:
+Describe the *what*, not the *how*: "if the implementation were rewritten without changing the behavior, must this test still pass?" A test that will be locked meets all four:
 
 1. it maps to an acceptance criterion or to something that must not change;
 2. it goes through the public interface;
 3. it verifies an outcome, not an internal step;
 4. it is deterministic.
 
-Never lock: snapshots, the internal structure of the interface, private methods, verifications of mocks. Those belong to the implementer's free tests. The tests the project already had before this spec are not locked either, unless the user decides to lock one here.
+Never lock snapshots, the internal structure of the interface, private methods or verifications of mocks: those are the implementer's free tests. The tests the project already had are not locked either, unless the user decides to lock one here.
 
-Run them now, if the project can run tests. A test for new behavior must fail because the behavior is missing, and not because the test is broken. For a bug, the test that reproduces it must fail today. A test of what must not change must pass today.
+### Plan
 
-### Approval and lock
+List the tasks, in order, each small and each tied to the criterion it serves. Do not list "write the acceptance tests": the implementer always starts there.
 
-Show the user the criteria and the tests, in plain words: what each test proves. When they approve, the tests are locked. Apply the lock the way `architecture.md` says, and write the date in the spec header.
+### One message to close
 
-From here on, nobody changes a locked test without the user's approval.
+When the frontier is empty, put everything to the user in a single message: the last question of Grill with your proposal, the scope, and the criteria with what each test will prove. If their answer changes something, show only what changed and ask again.
+
+After they approve, write `spec.md` and `plan.md`, once. Nothing is locked here: the implementer writes the tests and locks them on the user's yes, so the header keeps "Tests locked: not yet".
 
 ## Spec 000
 
@@ -126,16 +128,15 @@ Only in a project that started new, its first spec is the skeleton. If you are d
 
 In `.relevo/specs/<nnn-name>/`:
 
-- `spec.md`, from its template, with status `defined`. It holds what Explore found, what must not change, the criteria and the contract.
+- `spec.md`, from its template, with status `defined`. It holds the reading list, what must not change, the criteria, the contract and each test described.
 - `plan.md`, from its template.
-- The acceptance tests, in the project's test location, locked.
 
 At the strict level, also write a decision record for every decision taken here that deserves one (the test is in `.relevo/framework/stages/architecture.md`).
 
 ## Done when
 
-The user approved the criteria and the tests, and the tests are locked. Then tell the user to run `/rv-handoff`.
+The user approved the criteria and what each test proves, and both files are written. Then tell the user to run `/rv-handoff`.
 
 ## At the light level
 
-The three moments still happen, briefly: say what you found, ask one short round, and write a short plan with criteria, even three lines. Tests are free, so nothing is locked and the approval is only of the criteria. Use a single file: `spec.md`, with the plan and the memory as sections inside it, and no `plan.md` or `memory.md`.
+The three moments still happen, briefly: say what you found, ask one short round, and write a short plan with criteria, even three lines. Tests are free, so describe none and lock none: the approval is only of the criteria. Use a single file: `spec.md`, with the plan and the memory as sections inside it, and no `plan.md` or `memory.md`.

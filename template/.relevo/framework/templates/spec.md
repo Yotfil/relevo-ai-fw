@@ -20,7 +20,12 @@ At the other levels, delete those two sections; they live in plan.md and memory.
 
 ## What was found
 
-<!-- From Explore. What is there today, naming the files. For a bug: how to reproduce it, where it happens and its cause. Short. -->
+<!-- From Explore. For a bug: how to reproduce it, where it happens and its cause. Short.
+Then the reading list: all the implementer reads before starting. Functions and sections, never line numbers. -->
+
+| File | Where in it | Why it matters |
+|---|---|---|
+| <path> | <function or section> | |
 
 ## Scope
 
@@ -29,12 +34,13 @@ At the other levels, delete those two sections; they live in plan.md and memory.
 
 ## What must not change
 
-<!-- Only in code that already existed. Behavior this spec must leave exactly as it is, each with the test that proves it.
+<!-- Only in code that already existed. Behavior this spec must leave exactly as it is, each with the test that proves it:
+one that exists, or one the planner describes and the implementer writes before touching anything.
 Delete the section when the spec builds something new. -->
 
-| Behavior | Test |
-|---|---|
-| | <path> |
+| Behavior | What the test does | Test |
+|---|---|---|
+| | <what goes in, what must come out> | <path> |
 
 ## Acceptance criteria
 
@@ -55,9 +61,12 @@ the Design criteria this screen puts in play, and the accessibility mode. Delete
 
 ## Acceptance tests
 
-| Criterion | Test | What it proves, in plain words |
+<!-- The planner describes each test: what goes in, what is done through the contract, what must come out.
+The implementer writes them first, the user approves them, and then they are locked and the paths are filled in. -->
+
+| Criterion | What the test does | Test |
 |---|---|---|
-| AC1 | <path> | |
+| AC1 | | <path, filled in by the implementer> |
 
 ## Decisions that apply
 
@@ -65,7 +74,7 @@ the Design criteria this screen puts in play, and the accessibility mode. Delete
 
 ## Clarifications
 
-<!-- Answers to escalations, and approved changes to a locked test, newest first, each with its date. They are part of the spec from the moment they are written. -->
+<!-- The user's answers to the implementer's doubts, answers to escalations, and approved changes to a locked test, newest first, each with its date. They are part of the spec from the moment they are written. -->
 
 ## Plan
 

@@ -37,7 +37,7 @@ The planner and the reviewer use the strong tier and the implementer uses the mi
 
 Which concrete model that tier is for this user is in `.relevo/local.md`. The signal names it, so the user knows exactly what to open. If that file is missing, the signal gives the tier alone.
 
-When you are blocked, say which kind of block it is. A **query** is a single doubt: once it is answered, implementing continues. A **rethink** means the spec itself is wrong and has to go back to definition.
+When you are blocked, say which kind of block it is. A **query** is a single doubt: once it is answered, implementing continues. The implementer asks a query to the user in its own context and hands off only when the user wants the planner's view. A **rethink** means the spec itself is wrong and has to go back to definition.
 
 ## 2. Leave the work takeable
 

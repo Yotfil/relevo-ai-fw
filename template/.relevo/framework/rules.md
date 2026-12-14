@@ -20,9 +20,9 @@ Everything Relevo writes for this project lives in `.relevo/`; the code and the 
 
 5. **Rules speak in tiers; the user's models are in `.relevo/local.md`.** A step expects the strong tier or the mid tier. Never write a model name in a framework file or in a result document: name the tier. When you talk to the user, name the tier and the model that file gives for it. If your context states which model you are, check it against the expected one and say at once when they differ. If it does not, say that you cannot tell and let the user confirm. Never guess which model you are.
 
-6. **Locked tests are not yours to change.** Once the user approves a spec's acceptance tests they are locked. Do not modify, skip, weaken or delete a locked test, its test data, or the configuration it runs with. If a locked test looks wrong, stop and escalate: the planner proposes the change and the user approves it.
+6. **Locked tests are not yours to change.** A spec's acceptance tests are locked once they are written and the user approves them. Do not modify, skip, weaken or delete a locked test, its test data, or the configuration it runs with. If a locked test looks wrong, stop and say so: the planner proposes the change and the user approves it.
 
-7. **Relevo names no technology.** Formats, tools, folder layout for code and tests, and automatic checks are decided in this project's Architecture stage. Before choosing one, look in `project/architecture.md` and `project/decisions/`. If the choice is not recorded there and it affects more than the spec at hand or is hard to undo, escalate instead of choosing.
+7. **Relevo names no technology.** Formats, tools, folder layout for code and tests, and automatic checks are decided in this project's Architecture stage. Before choosing one, look in `project/architecture.md` and `project/decisions/`. If the choice is not recorded there and it affects more than the spec at hand or is hard to undo, put it to the user instead of choosing.
 
 8. **Do not claim what you have not checked.** "Done" and "tests pass" mean you ran the check in this context and saw the result.
 

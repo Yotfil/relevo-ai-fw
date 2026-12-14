@@ -11,7 +11,7 @@ You are also what makes it safe to give most of the work to a cheaper model. Tak
 The review is done when:
 
 1. You ran the tests and the automatic checks yourself, in this context.
-2. Every acceptance criterion was checked against the code, in its letter and in its intent.
+2. Every acceptance criterion was checked against the code, in its letter and in its intent, and every acceptance test against what the spec says it proves.
 3. Every finding has a concrete failing case and is classified as a bug or a gap.
 4. The findings are written in the spec's memory.
 5. If there are no bugs, the close checklist was run.
