@@ -35,6 +35,7 @@ The spec describes each acceptance test in plain words, under "Acceptance tests"
 2. Run them once. A test of new behavior, or one that reproduces a bug, must fail because the behavior is missing, not because the test is broken. A test of what must not change must pass.
 3. Show the user, in one short message: each test, its criterion, where it is and how it ran. Ask them to approve.
 4. On their yes, apply the lock the way `architecture.md` says, write the date under "Tests locked" in the spec header and fill in the test paths in the spec.
+5. Before writing any code, make sure the tests as approved are on record, in the way this project checks the lock (saved in version control, if that is how). If that needs something the user has not allowed, ask. Without it the reviewer cannot tell whether a test changed afterwards.
 
 From then on they are locked, for you as for anyone.
 
