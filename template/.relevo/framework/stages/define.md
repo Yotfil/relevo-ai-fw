@@ -65,9 +65,9 @@ Run it in rounds of questions, as your role file describes. The letter is `Q`, n
 
 **What must not change.** In code that already exists, list the behavior this spec must leave exactly as it is. Each item needs a test that proves it: one that already exists, or one written now that pins the present behavior, before anything is touched.
 
-**Few stops, one write.** Ask the whole frontier in each round, starting with scope and level, and aim to finish in two rounds at `standard`. Do not write `spec.md` after each round: write it once, in step 3. Only a handoff before the rounds end writes earlier: what is settled, with status `draft`, and the questions still open.
+**Few stops, one write.** Ask the whole frontier in each round, starting with scope and level. Save stops by asking together everything that can be asked now, never by leaving a gap unasked: at `standard` and `strict` there is no target number of rounds. Do not write `spec.md` after each round: write it once, in step 3. Only a handoff before the rounds end writes earlier: what is settled, with status `draft`, and the questions still open.
 
-**The last question.** "Suppose this shipped and failed within a month. What is the most likely cause?" Give your own answer as the proposal. It brings out what the angles missed. Ask it inside the closing message of step 3, not as a round of its own.
+**The last question.** "Suppose this shipped and failed within a month. What is the most likely cause?" It brings out what the angles missed. Ask it in the last round, with the weakest point you see as the proposal, and follow up on any gap the answer opens before you close.
 
 **If it does not fit.** A spec must fit in one implementer context, about ten tasks. If the work is bigger, as a migration usually is, the result of this Grill is an ordered list of specs, each one leaving the system working, each with what it depends on. Tell the user, add them to `project/roadmap.md` in order, and go on defining only the first one.
 
@@ -116,7 +116,7 @@ List the tasks, in order, each small and each tied to the criterion it serves. D
 
 ### One message to close
 
-When the frontier is empty, put everything to the user in a single message: the last question of Grill with your proposal, the scope, and the criteria with what each test will prove. If their answer changes something, show only what changed and ask again.
+When the frontier is empty, put everything to the user in a single message: the scope, and the criteria with what each test will prove. If their answer changes something, show only what changed and ask again.
 
 After they approve, write `spec.md` and `plan.md`, once. Nothing is locked here: the implementer writes the tests and locks them on the user's yes, so the header keeps "Tests locked: not yet".
 

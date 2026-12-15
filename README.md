@@ -145,7 +145,7 @@ Each stage runs in its own clean context. These stages stay general: they name t
 
 In an existing project they are skipped, but you can still open one on demand, `/rv-pickup design` for a full redesign, say. It then starts from what the project already is.
 
-**Question rounds.** In Grill, Design and Architecture, and in the Grill of each spec, the AI asks every question it can ask at once, each with its proposal, worded so that "yes" accepts it:
+**Question rounds.** In Grill, Design and Architecture, and in the Grill of each spec, the AI looks for what the plan leaves unresolved and asks about it. It asks every question it can ask at once, each with its own proposed answer:
 
 ```
 Q1 - Who is the first user: the reader, or the person who writes the stories?
@@ -154,12 +154,12 @@ Proposal: The reader. The draft describes only reading sessions, so writing tool
 
 ---
 
-Q2 - Does a decision ever lead to a dead end?
+Q2 - The draft does not say what happens when a reader closes the app halfway through a story. Where do they land when they come back, and what do they lose?
 
-Proposal: No. Every path reaches an ending, so no session is wasted.
+Proposal: On the last decision they took, losing nothing. Starting over would punish short sessions.
 ```
 
-Your answers unlock the next round. The stage ends when no question is left open, and you confirm.
+To accept a proposal, say so ("Q2, your proposal"). Your answers unlock the next round. The stage ends when no question is left open, and you confirm.
 
 **The design stage** is the strictest. It is judged on nine criteria: useful, intuitive, feedback and control, accessible, time to value, a reason to return, desirable, trustworthy, and context of use. Accessibility has two modes, `base` (a minimum that costs no creativity) and `full` (WCAG 2.2 level AA as a gate); you choose in the first round.
 
@@ -197,10 +197,10 @@ Two strong-model contexts per spec: one to define, one to review. The strong mod
    - for a bug: where else the same pattern exists, and why no test caught it;
    - for a migration: the order of the changes, and the way back.
 
-   It ends with one more question: "Suppose this shipped and failed within a month. What is the most likely cause?"
+   Its last round includes one more question: "Suppose this shipped and failed within a month. What is the most likely cause?"
 3. **Define.** What survived is written down, once: the criteria, the contract, the plan, each acceptance test described in plain words, and a reading list of the code this work touches, so the implementer does not explore it again.
 
-Defining is built to stop few times: scope and level are the first questions of the first round, and the last question, the criteria and the tests are put to you in one closing message.
+Defining is built to stop few times: scope and level are the first questions of the first round, and the scope, the criteria and the tests are put to you in one closing message.
 
 Every gap found in Grill ends in one of three places: a criterion with its test, an exclusion written in the spec, or the backlog. None stays only in the conversation.
 
